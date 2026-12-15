@@ -9,11 +9,12 @@ Permite explorar productos, ver la brecha de precio entre comercios, armar un ch
 - Comparativa de precios por producto entre los 6 comercios.
 - Ranking de comercios por cantidad de "victorias" (producto más barato).
 - Auditoría de datos: alertas de productos con brechas extremas (>150%).
-- Buscador por nombre, marca o EAN, con filtros por categoría y comercio.
+- Buscador por nombre, marca o EAN, con filtros por categoría y comercio, orden por relevancia y paginación con salto de página.
 - Changuito persistente en `localStorage`.
 - Compra dividida: asigna cada producto al comercio más barato y calcula el ahorro contra el mejor comercio con cobertura completa.
-- Importador de listas de compra pegadas como texto (admite `2x Leche`, EANs y listas en bloque).
+- Importador de listas de compra pegadas como texto (admite `2x Leche`, EANs y listas en bloque); marca las coincidencias dudosas para revisar y no autoselecciona resultados débiles.
 - Listas por comercio copiables para compartir por WhatsApp.
+- Diseño responsive: filtros colapsables y KPIs compactos en mobile, objetivos táctiles de 44px, foco visible, modales con foco atrapado y soporte de movimiento reducido.
 - Datos en vivo desde Supabase, con barra de progreso, error visible y botón de reintento.
 
 ## Datos
