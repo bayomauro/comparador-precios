@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comparador de Precios de Supermercados</title>
+  <meta name="description" content="Compará precios de más de 27.000 productos entre Carrefour, Coto, Jumbo, MasOnline, Maxiconsumo y Día. Armá tu changuito y descubrí cuánto ahorrás comprando en el comercio más barato.">
+  <meta name="theme-color" content="#020617">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Comparador de Precios de Supermercados">
+  <meta property="og:description" content="Compará precios de 27.000 productos entre 6 supermercados y armá tu compra al mejor precio.">
+  <meta property="og:locale" content="es_AR">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- Tailwind CSS (versión fija) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Supabase JS v2 (versión fija) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0"></script>
+  <!-- Lucide Icons (versión fija) -->
+  <script src="https://unpkg.com/lucide@1.91.0"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+  <noscript>
+    <div class="max-w-3xl mx-auto m-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm">
+      Esta aplicación necesita JavaScript para consultar los precios y comparar comercios. Activá JavaScript y recargá la página.
+    </div>
+  </noscript>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-emerald-500/20 shrink-0">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <h1 class="font-bold text-sm sm:text-lg tracking-tight text-white truncate">Comparador</h1>
+            <span id="connection-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              Conectando...
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden md:block">Monitor en vivo · Supabase (<span id="active-table-label" class="font-mono text-slate-300">precios_productos</span>)</p>
+        </div>
+      </div>
+
+      <!-- Settings / Config button (visible right on mobile top row, far right on desktop) -->
+      <button onclick="toggleConfigModal()" aria-label="Configuración de conexión" class="sm:order-3 p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 text-slate-300 hover:text-white transition-colors shrink-0" title="Configuración de Tabla / Conexión">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Navigation Tabs: Full width 3-column grid on mobile/embed, auto pill bar on desktop -->
+      <nav class="order-3 sm:order-2 w-full sm:w-auto grid grid-cols-3 sm:flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800 gap-1">
+        <button onclick="switchTab('explorer')" id="tab-explorer" class="tab-btn w-full sm:w-auto justify-center px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow-sm flex items-center gap-1.5">
+          <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0"></i>
+          <span class="truncate">Explorador</span>
+        </button>
+        <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn w-full sm:w-auto justify-center px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <i data-lucide="pie-chart" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span class="truncate">Ranking</span>
+        </button>
+        <button onclick="switchTab('cart')" id="tab-cart" class="tab-btn w-full sm:w-auto justify-center px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center gap-1.5 relative">
+          <i data-lucide="shopping-cart" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span class="truncate">Changuito</span>
+          <span id="cart-count-badge" class="hidden px-1.5 py-0.2 bg-emerald-500 text-slate-950 font-bold text-[10px] rounded-full shrink-0">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Alert Banner -->
+  <div id="error-banner" class="hidden max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4">
+    <div class="bg-rose-950/60 border border-rose-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+        <div>
+          <h3 class="text-sm font-semibold text-rose-200" id="error-title">No se pudo leer la tabla</h3>
+          <p class="text-xs text-rose-300/90 mt-1" id="error-message">Verificá el nombre de la tabla o las políticas RLS en Supabase.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="fetchAllCatalogFromServer()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
+          Reintentar
+        </button>
+        <button onclick="toggleConfigModal()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-medium border border-rose-500/30 transition-colors">
+          Cambiar tabla
+        </button>
+        <button onclick="loadDemoFallback()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">
+          Usar datos de muestra
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Full Catalog Sync Progress Bar -->
+    <div id="sync-progress-bar" class="mb-4 bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-medium text-emerald-300" id="sync-status-text">Sincronizando catálogo completo desde Supabase...</span>
+            <span class="font-mono text-slate-400" id="sync-progress-pct">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+            <div id="sync-progress-fill" class="h-full bg-emerald-400 transition-all duration-200" style="width: 5%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Catálogo Total</span>
+          <i data-lucide="package" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-white" id="kpi-total-products">—</div>
+        <div class="text-[11px] text-slate-500 mt-1" id="kpi-total-db">Calculando sobre 100% de la base...</div>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Comercio Líder (Global)</span>
+          <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-white truncate" id="kpi-top-store">—</div>
+        <div class="text-[11px] text-emerald-400 mt-1" id="kpi-top-store-sub">Mayor cantidad de mejores precios</div>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Brecha Promedio Global</span>
+          <i data-lucide="trending-up" class="w-4 h-4 text-sky-400"></i>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-white" id="kpi-avg-gap">—</div>
+        <div class="text-[11px] text-slate-500 mt-1">Diferencia mín. vs máx.</div>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Comercios Activos</span>
+          <i data-lucide="store" class="w-4 h-4 text-purple-400"></i>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-white" id="kpi-stores-count">—</div>
+        <div class="text-[11px] text-slate-500 mt-1">Cadenas con precios activos</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: EXPLORADOR DE PRODUCTOS -->
+    <div id="view-explorer" class="space-y-4">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row gap-2.5 sm:gap-3">
+        <div class="relative flex-1 min-w-0">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Buscar por nombre, marca o código EAN..."
+            class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:flex gap-2">
+          <select id="filter-category" class="w-full lg:w-auto bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 outline-none focus:border-emerald-500/60 lg:min-w-[165px]">
+            <option value="">Todas las categorías</option>
+          </select>
+
+          <select id="filter-store" class="w-full lg:w-auto bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 outline-none focus:border-emerald-500/60 lg:min-w-[155px]">
+            <option value="">Todos los comercios</option>
+          </select>
+
+          <select id="sort-select" class="w-full lg:w-auto bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 outline-none focus:border-emerald-500/60 lg:min-w-[175px]">
+            <option value="brecha_desc">Mayor brecha (%)</option>
+            <option value="precio_asc">Menor precio final</option>
+            <option value="precio_desc">Mayor precio final</option>
+            <option value="reciente">Más recientes (actualizado)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div id="products-loading" class="py-16 text-center">
+        <div class="inline-block w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="text-sm text-slate-400">Consultando productos en Supabase...</p>
+      </div>
+
+      <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Cards injected via JS -->
+      </div>
+
+      <!-- RLS / Empty DB Diagnostic Box -->
+      <div id="rls-diagnostic-box" class="hidden bg-slate-900/90 border border-amber-500/40 rounded-2xl p-5 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-amber-200">Supabase respondió OK, pero devolvió 0 filas</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              En PostgreSQL/Supabase, cuando una tabla tiene <strong>Row Level Security (RLS)</strong> activado sin una política de lectura pública (<code class="text-amber-300">SELECT</code>), la API no tira error: devuelve <code class="text-amber-300">[]</code> (0 registros).
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Solución 1: Habilitar lectura en Supabase SQL Editor</span>
+            <button onclick="copyRlsSql()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-medium border border-emerald-500/30 transition-colors">
+              Copiar SQL
+            </button>
+          </div>
+          <pre id="rls-sql-code" class="text-xs font-mono text-emerald-300 overflow-x-auto select-all">CREATE POLICY "Lectura publica" ON public.precios_productos FOR SELECT USING (true);</pre>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="text-xs text-slate-400">
+            <strong>Solución 2:</strong> ¿La tabla tiene otro nombre en Supabase?
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="detectAvailableTables()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium border border-slate-700 transition-colors">
+              Detectar tablas disponibles
+            </button>
+            <button onclick="toggleConfigModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors">
+              Configurar tabla
+            </button>
+          </div>
+        </div>
+        <div id="detected-tables-list" class="hidden pt-2 border-t border-slate-800 text-xs"></div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex items-center justify-between pt-2">
+        <span class="text-xs text-slate-400" id="pagination-info">Mostrando 0 resultados</span>
+        <div class="flex items-center gap-2">
+          <button onclick="changePage(-1)" id="btn-prev" disabled class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 disabled:opacity-40 hover:bg-slate-800 transition-colors">
+            Anterior
+          </button>
+          <span class="text-xs font-medium text-slate-300 px-2" id="page-indicator">Página 1</span>
+          <button onclick="changePage(1)" id="btn-next" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300 disabled:opacity-40 hover:bg-slate-800 transition-colors">
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: RANKING & AUDITORÍA QA -->
+    <div id="view-analytics" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white">Ranking: Mejor Precio por Comercio</h2>
+              <p class="text-xs text-slate-400">Cantidad de veces que cada cadena tiene el precio mínimo</p>
+            </div>
+            <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+          </div>
+          <div id="store-ranking-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white">Auditoría Data QA (Alertas de Brecha)</h2>
+              <p class="text-xs text-slate-400">Productos con dispersión extrema (>150%) para revisar scraping</p>
+            </div>
+            <i data-lucide="shield-alert" class="w-5 h-5 text-rose-400"></i>
+          </div>
+          <div id="qa-anomalies-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: SIMULADOR DE CHANGUITO -->
+    <div id="view-cart" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-semibold text-white">Tu Changuito</h2>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" title="Tu carrito se guarda automáticamente en este navegador">
+                  <i data-lucide="hard-drive" class="w-3 h-3"></i>
+                  Guardado local
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Se guarda automáticamente en tu navegador y actualiza precios en vivo</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openImportModal()" class="text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-medium px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                <span>Importar lista</span>
+              </button>
+              <button onclick="exportCartCode()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5" title="Copiar lista de productos para llevar a otro dispositivo">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>Copiar lista</span>
+              </button>
+              <button onclick="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium px-2.5 py-2 rounded-xl hover:bg-rose-500/10 transition-colors">
+                Vaciar
+              </button>
+            </div>
+          </div>
+          <div id="cart-items-container" class="space-y-3"></div>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Bloque 1: Compra Inteligente Dividida (Dónde comprar cada cosa más barata) -->
+          <div class="bg-slate-900/70 border border-emerald-500/30 rounded-2xl p-5">
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <div>
+                <h2 class="text-base font-semibold text-white flex items-center gap-1.5">
+                  <i data-lucide="split" class="w-4 h-4 text-emerald-400"></i>
+                  <span>Compra Inteligente Dividida</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Dónde comprar cada producto al menor precio posible</p>
+              </div>
+            </div>
+            <div id="cart-split-container" class="mt-4 space-y-3"></div>
+          </div>
+
+          <!-- Bloque 2: Comparativa en un solo comercio -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 h-fit">
+            <h2 class="text-base font-semibold text-white mb-1">Comparativa en un Solo Comercio</h2>
+            <p class="text-xs text-slate-400 mb-4">Si hacés todo el pedido en una sola cadena</p>
+            <div id="cart-comparison-container" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Importar Lista al Changuito -->
+  <div id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-4">
+        <div>
+          <h3 id="import-modal-title" class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="clipboard-paste" class="w-4 h-4 text-emerald-400"></i>
+            <span>Importar lista de compras al Changuito</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">Pegá un producto por línea (admite cantidades como <code class="text-slate-300">2x Leche</code> o códigos EAN)</p>
+        </div>
+        <button onclick="closeImportModal()" aria-label="Cerrar" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <textarea
+            id="import-textarea"
+            rows="6"
+            placeholder="Ejemplo:&#10;2x Leche entera La Serenisima 1L&#10;Mayonesa Natura 250&#10;Yerba Playadito 1kg&#10;7790895000997&#10;3 Aceite girasol Cocinero 900"
+            class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 rounded-xl p-3 text-xs font-mono text-white placeholder-slate-500 outline-none transition-all"
+          ></textarea>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-[11px] text-slate-500">Se buscarán coincidencias en todo el catálogo cargado.</span>
+            <button onclick="previewImportList()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+              <span>Buscar coincidencias</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="import-preview-section" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-200" id="import-summary-label">Resultados encontrados</span>
+            <span class="text-[11px] text-slate-400">Podés elegir otra variante si hay varias</span>
+          </div>
+          <div id="import-results-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end gap-2">
+        <button onclick="closeImportModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Cancelar</button>
+        <button id="confirm-import-btn" onclick="confirmImportToCart()" disabled class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-xs transition-colors flex items-center gap-1.5">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>Agregar seleccionados al Changuito</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Detalle de Producto -->
+  <div id="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="p-5 border-b border-slate-800 flex items-start justify-between gap-4">
+        <div>
+          <span id="modal-brand" class="text-xs font-semibold uppercase tracking-wider text-emerald-400">MARCA</span>
+          <h3 id="modal-title" class="text-lg font-bold text-white mt-0.5 leading-snug">Nombre del producto</h3>
+          <p id="modal-meta" class="text-xs text-slate-400 mt-1 font-mono">EAN: — · Contenido: —</p>
+        </div>
+        <button onclick="closeProductModal()" aria-label="Cerrar" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 max-h-[60vh] overflow-y-auto">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
+          <span>Comparativa en comercios disponibles</span>
+          <span id="modal-gap-badge" class="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium">Brecha: 0%</span>
+        </div>
+        <div id="modal-stores-list" class="space-y-2"></div>
+      </div>
+      <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex justify-end gap-2">
+        <button id="modal-add-cart-btn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition-colors flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Agregar al Changuito</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Configuración de Supabase -->
+  <div id="config-modal" role="dialog" aria-modal="true" aria-labelledby="config-modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="config-modal-title" class="text-base font-bold text-white">Configuración de Conexión</h3>
+        <button onclick="toggleConfigModal()" aria-label="Cerrar" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Supabase Project URL</label>
+          <input type="text" id="cfg-url" value="https://nukgdztrgvystsinjbdr.supabase.co" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 font-mono" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Publishable Key</label>
+          <input type="text" id="cfg-key" value="sb_publishable_DS3z9GulUKHkCA9xiNQZQA_yLRNZtsY" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 font-mono" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Nombre de la Tabla en Postgres</label>
+          <input type="text" id="cfg-table" value="precios_productos" placeholder="ej: precios_productos o productos" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono" />
+          <p class="text-[11px] text-slate-500 mt-1">Si tu tabla tiene otro nombre en Supabase, escribilo acá y guardá.</p>
+        </div>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+        <button onclick="toggleConfigModal(); fetchAllCatalogFromServer();" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5" title="Recargar catálogo completo desde Supabase">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refresh-icon"></i>
+          <span>Sincronizar ahora</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleConfigModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancelar</button>
+          <button onclick="applyConfig()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold">Guardar y Reconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Producto agregado</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // ESTADO GLOBAL Y CONFIGURACIÓN SUPABASE
+    // ==========================================
+    let SUPABASE_URL = 'https://nukgdztrgvystsinjbdr.supabase.co';
+    let SUPABASE_KEY = 'sb_publishable_DS3z9GulUKHkCA9xiNQZQA_yLRNZtsY';
+    let TABLE_NAME = 'precios_productos';
+
+    let sbClient = null;
+    let allProducts = [];
+    let filteredProducts = [];
+    let currentPage = 0;
+    const PAGE_SIZE = 24;
+    let totalCount = 0;
+    let isDemoMode = false;
+    let cart = [];
+    const CART_STORAGE_KEY = 'comparador_saved_cart_v1';
+    let pendingImportMatches = [];
+    let detectedColumns = [];
+    let lastRawRow = null;
+
+    const STORE_COLUMNS = [
+      { key: 'carrefour', label: 'Carrefour' },
+      { key: 'coto', label: 'Coto' },
+      { key: 'jumbo', label: 'Jumbo' },
+      { key: 'masonline', label: 'MasOnline' },
+      { key: 'maxiconsumo', label: 'Maxiconsumo' },
+      { key: 'dia', label: 'Día' }
+    ];
+
+    window.onload = function () {
+      if (window.lucide) lucide.createIcons();
+      populateStoreFilter();
+      bindEvents();
+      loadCartFromLocal();
+      initSupabase();
+    };
+
+    function bindEvents() {
+      const searchInput = document.getElementById('search-input');
+      const catSelect = document.getElementById('filter-category');
+      const storeSelect = document.getElementById('filter-store');
+      const sortSelect = document.getElementById('sort-select');
+
+      let debounceTimer = null;
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            currentPage = 0;
+            applyLocalFiltersAndSort();
+          }, 180);
+        });
+      }
+
+      if (catSelect) {
+        catSelect.addEventListener('change', () => {
+          currentPage = 0;
+          applyLocalFiltersAndSort();
+        });
+      }
+
+      if (storeSelect) {
+        storeSelect.addEventListener('change', () => {
+          currentPage = 0;
+          applyLocalFiltersAndSort();
+        });
+      }
+
+      if (sortSelect) {
+        sortSelect.addEventListener('change', () => {
+          currentPage = 0;
+          applyLocalFiltersAndSort();
+        });
+      }
+
+      // Delegación para botones generados dinámicamente (evita onclick con strings).
+      document.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('[data-copy-store]');
+        if (copyBtn) {
+          copyStoreSublist(copyBtn.dataset.copyStore);
+          return;
+        }
+        const tableBtn = e.target.closest('[data-detected-table]');
+        if (tableBtn) {
+          selectDetectedTable(tableBtn.dataset.detectedTable);
+        }
+      });
+
+      // Cerrar modales con clic en el fondo o con Escape.
+      const closers = {
+        'import-modal': closeImportModal,
+        'product-modal': closeProductModal,
+        'config-modal': toggleConfigModal
+      };
+      Object.entries(closers).forEach(([id, close]) => {
+        const modal = document.getElementById(id);
+        if (modal) {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) close();
+          });
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        Object.entries(closers).forEach(([id, close]) => {
+          const modal = document.getElementById(id);
+          if (modal && !modal.classList.contains('hidden')) close();
+        });
+      });
+    }
+
+    function saveCartToLocal() {
+      try {
+        const serialized = cart.map(item => ({
+          id: item.product.id,
+          qty: item.qty,
+          product: item.product
+        }));
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serialized));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function loadCartFromLocal() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          cart = parsed
+            .filter(item => item && item.product && item.qty > 0)
+            .map(item => ({ product: item.product, qty: Number(item.qty) || 1 }));
+          updateCartBadge();
+          renderCart();
+        }
+      } catch (e) {
+        console.warn('No se pudo leer el carrito guardado:', e);
+      }
+    }
+
+    function refreshCartPricesFromCatalog() {
+      if (cart.length === 0 || allProducts.length === 0) return;
+      const productMap = new Map(allProducts.map(p => [p.id, p]));
+      let updated = false;
+      cart.forEach(item => {
+        const fresh = productMap.get(item.product.id);
+        if (fresh) {
+          item.product = fresh;
+          updated = true;
+        }
+      });
+      if (updated) {
+        saveCartToLocal();
+        renderCart();
+      }
+    }
+
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // Seguimos con el fallback clásico.
+      }
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.top = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function exportCartCode() {
+      if (cart.length === 0) {
+        showToast('El changuito está vacío');
+        return;
+      }
+      const lines = cart.map(item => `${item.qty}x ${item.product.name}`);
+      const ok = await copyToClipboard(lines.join('\n'));
+      showToast(ok
+        ? 'Lista del changuito copiada (pegala en Importar en otro dispositivo)'
+        : 'No se pudo copiar la lista. Copiala manualmente.');
+    }
+
+    function populateStoreFilter() {
+      const storeSelect = document.getElementById('filter-store');
+      storeSelect.innerHTML = '<option value="">Todos los comercios (6)</option>' +
+        STORE_COLUMNS.map(s => `<option value="${s.label}">${s.label}</option>`).join('');
+    }
+
+    function initSupabase() {
+      try {
+        document.getElementById('active-table-label').textContent = TABLE_NAME;
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        fetchAllCatalogFromServer();
+      } catch (err) {
+        showError('Error al inicializar cliente Supabase', err.message);
+      }
+    }
+
+    async function fetchAllCatalogFromServer() {
+      if (isDemoMode || !sbClient) return;
+
+      const loadingEl = document.getElementById('products-loading');
+      if (loadingEl) loadingEl.classList.remove('hidden');
+
+      const refreshIcon = document.getElementById('refresh-icon');
+      const syncBar = document.getElementById('sync-progress-bar');
+      const syncText = document.getElementById('sync-status-text');
+      const syncPct = document.getElementById('sync-progress-pct');
+      const syncFill = document.getElementById('sync-progress-fill');
+
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      syncBar.classList.remove('hidden');
+      document.getElementById('error-banner').classList.add('hidden');
+      document.getElementById('rls-diagnostic-box').classList.add('hidden');
+
+      try {
+        // 1. Obtener conteo total exacto
+        const { count, error: countErr } = await sbClient
+          .from(TABLE_NAME)
+          .select('id', { count: 'exact', head: true });
+
+        if (countErr) {
+          setConnectionStatus('error', 'Error de conexión');
+          showError(`Error consultando "${TABLE_NAME}"`, countErr.message);
+          syncBar.classList.add('hidden');
+          if (loadingEl) loadingEl.classList.add('hidden');
+          return;
+        }
+
+        totalCount = count || 0;
+        if (totalCount === 0) {
+          setConnectionStatus('connected', 'En vivo (0 filas)');
+          document.getElementById('rls-diagnostic-box').classList.remove('hidden');
+          syncBar.classList.add('hidden');
+          allProducts = [];
+          applyLocalFiltersAndSort();
+          return;
+        }
+
+        // 2. Descargar en lotes paralelos de 1000 filas (máximo de PostgREST)
+        const BATCH_SIZE = 1000;
+        const totalBatches = Math.ceil(totalCount / BATCH_SIZE);
+        const CONCURRENCY = 5;
+        let loadedRows = [];
+        let completedBatches = 0;
+
+        for (let startBatch = 0; startBatch < totalBatches; startBatch += CONCURRENCY) {
+          const promises = [];
+          for (let b = startBatch; b < Math.min(startBatch + CONCURRENCY, totalBatches); b++) {
+            const from = b * BATCH_SIZE;
+            const to = from + BATCH_SIZE - 1;
+            promises.push(
+              sbClient
+                .from(TABLE_NAME)
+                .select('*')
+                .order('id', { ascending: true })
+                .range(from, to)
+            );
+          }
+
+          const results = await Promise.all(promises);
+          for (const res of results) {
+            if (res.error) throw res.error;
+            if (res.data && res.data.length > 0) {
+              for (let i = 0; i < res.data.length; i++) {
+                loadedRows.push(normalizeProduct(res.data[i]));
+              }
+            }
+            completedBatches++;
+          }
+
+          const pct = Math.min(100, Math.round((completedBatches / totalBatches) * 100));
+          syncText.textContent = `Sincronizando catálogo completo: ${loadedRows.length.toLocaleString('es-AR')} / ${totalCount.toLocaleString('es-AR')} productos...`;
+          syncPct.textContent = `${pct}%`;
+          syncFill.style.width = `${pct}%`;
+
+          // Renderizado progresivo en el primer lote
+          if (startBatch === 0) {
+            allProducts = loadedRows;
+            applyLocalFiltersAndSort();
+          }
+        }
+
+        allProducts = loadedRows;
+        setConnectionStatus('connected', `En vivo (${allProducts.length.toLocaleString('es-AR')})`);
+        populateCategoryFilter();
+        updateGlobalKPIs();
+        renderGlobalAnalytics();
+        refreshCartPricesFromCatalog();
+        applyLocalFiltersAndSort();
+
+        syncText.textContent = `Catálogo completo sincronizado (${allProducts.length.toLocaleString('es-AR')} productos)`;
+        setTimeout(() => syncBar.classList.add('hidden'), 1800);
+      } catch (err) {
+        setConnectionStatus('error', 'Error');
+        showError('Fallo al sincronizar catálogo', err.message || String(err));
+        syncBar.classList.add('hidden');
+        if (loadingEl) loadingEl.classList.add('hidden');
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function normalizeProduct(row) {
+      const storeDetails = [];
+      const comerciosObj = {};
+
+      STORE_COLUMNS.forEach(({ key, label }) => {
+        const finalVal = Number(row[`${key}_final`]);
+        const listaVal = Number(row[`${key}_lista`]);
+        const effectivePrice = (!isNaN(finalVal) && finalVal > 0) ? finalVal : ((!isNaN(listaVal) && listaVal > 0) ? listaVal : 0);
+
+        if (effectivePrice > 0) {
+          const validLista = (!isNaN(listaVal) && listaVal > effectivePrice) ? listaVal : effectivePrice;
+          const discountPct = validLista > effectivePrice ? Math.round(((validLista - effectivePrice) / validLista) * 100) : 0;
+          storeDetails.push({
+            store: label,
+            final: effectivePrice,
+            lista: validLista,
+            discountPct
+          });
+          comerciosObj[label] = effectivePrice;
+        }
+      });
+
+      storeDetails.sort((a, b) => a.final - b.final);
+
+      const min_precio = storeDetails.length > 0 ? storeDetails[0].final : 0;
+      const max_precio = storeDetails.length > 0 ? storeDetails[storeDetails.length - 1].final : 0;
+      const mejor_comercio = storeDetails.length > 0 ? storeDetails[0].store : '';
+      const brecha_porcentaje = (min_precio > 0 && max_precio > min_precio)
+        ? ((max_precio - min_precio) / min_precio) * 100
+        : 0;
+
+      return {
+        id: row.id,
+        ean: row.ean || '',
+        categoria_nombre: row.categoria_nombre || '',
+        brand: row.brand || '',
+        name: row.name || 'Sin nombre',
+        contenido: row.contenido || '',
+        actualizado_at: row.actualizado_at || '',
+        storeDetails,
+        comerciosObj,
+        min_precio,
+        max_precio,
+        mejor_comercio,
+        brecha_porcentaje
+      };
+    }
+
+    function populateCategoryFilter() {
+      const catCounts = {};
+      allProducts.forEach(p => {
+        if (p.categoria_nombre) {
+          catCounts[p.categoria_nombre] = (catCounts[p.categoria_nombre] || 0) + 1;
+        }
+      });
+      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      const catSelect = document.getElementById('filter-category');
+      const currentVal = catSelect.value;
+      catSelect.innerHTML = `<option value="">Todas las categorías (${sortedCats.length})</option>` +
+        sortedCats.map(([cat, cnt]) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${cnt})</option>`).join('');
+      catSelect.value = currentVal;
+    }
+
+    function updateGlobalKPIs() {
+      document.getElementById('kpi-total-products').textContent = allProducts.length.toLocaleString('es-AR');
+      document.getElementById('kpi-total-db').textContent = '100% del catálogo sincronizado';
+
+      const winCounts = {};
+      let gapSum = 0;
+      let comparableCount = 0;
+
+      allProducts.forEach(p => {
+        if (p.storeDetails.length >= 2) {
+          comparableCount++;
+          gapSum += p.brecha_porcentaje;
+          if (p.mejor_comercio) {
+            winCounts[p.mejor_comercio] = (winCounts[p.mejor_comercio] || 0) + 1;
+          }
+        }
+      });
+
+      const rankedStores = Object.entries(winCounts).sort((a, b) => b[1] - a[1]);
+      if (rankedStores.length > 0) {
+        document.getElementById('kpi-top-store').textContent = rankedStores[0][0];
+        document.getElementById('kpi-top-store-sub').textContent = `Más barato en ${rankedStores[0][1].toLocaleString('es-AR')} productos comparables`;
+      } else {
+        document.getElementById('kpi-top-store').textContent = '—';
+      }
+
+      const avgGap = comparableCount > 0 ? Math.round(gapSum / comparableCount) : 0;
+      document.getElementById('kpi-avg-gap').textContent = `${avgGap}%`;
+      document.getElementById('kpi-stores-count').textContent = STORE_COLUMNS.length;
+    }
+
+    function renderGlobalAnalytics() {
+      const winCounts = {};
+      let totalComparable = 0;
+
+      allProducts.forEach(p => {
+        if (p.storeDetails.length >= 2 && p.mejor_comercio) {
+          totalComparable++;
+          winCounts[p.mejor_comercio] = (winCounts[p.mejor_comercio] || 0) + 1;
+        }
+      });
+
+      const ranked = Object.entries(winCounts).sort((a, b) => b[1] - a[1]);
+      const rankingEl = document.getElementById('store-ranking-list');
+
+      if (ranked.length === 0) {
+        rankingEl.innerHTML = '<p class="text-xs text-slate-400">Sin datos comparables suficientes.</p>';
+      } else {
+        const maxWins = ranked[0][1] || 1;
+        rankingEl.innerHTML = ranked.map(([store, wins], idx) => {
+          const sharePct = totalComparable > 0 ? Math.round((wins / totalComparable) * 100) : 0;
+          const barWidth = Math.round((wins / maxWins) * 100);
+          return `
+            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-white">${idx + 1}. ${escapeHtml(store)}</span>
+                <span class="font-mono text-emerald-400 font-bold">${wins.toLocaleString('es-AR')} victorias (${sharePct}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width: ${barWidth}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Anomalías de QA (>150% de brecha)
+      const anomalies = allProducts
+        .filter(p => p.storeDetails.length >= 2 && p.brecha_porcentaje > 150)
+        .sort((a, b) => b.brecha_porcentaje - a.brecha_porcentaje)
+        .slice(0, 50);
+
+      const qaEl = document.getElementById('qa-anomalies-list');
+      if (anomalies.length === 0) {
+        qaEl.innerHTML = '<p class="text-xs text-emerald-400">No se detectaron brechas extremas (>150%) en el catálogo.</p>';
+      } else {
+        qaEl.innerHTML = anomalies.map(p => {
+          const globalIdx = allProducts.findIndex(x => x.id === p.id);
+          return `
+            <div onclick="openProductModal(${globalIdx}, 'all')" class="cursor-pointer p-3 rounded-xl bg-slate-950/70 hover:bg-slate-800/70 border border-rose-500/20 flex items-center justify-between gap-3 transition-colors">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white truncate">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] text-slate-400 font-mono">EAN: ${escapeHtml(p.ean || '—')} · Mín: ${formatARS(p.min_precio)} (${escapeHtml(p.mejor_comercio)}) vs Máx: ${formatARS(p.max_precio)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-bold shrink-0">
+                +${Math.round(p.brecha_porcentaje)}%
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function applyLocalFiltersAndSort() {
+      const q = normalizeSearchText(document.getElementById('search-input').value);
+      const cat = document.getElementById('filter-category').value;
+      const store = document.getElementById('filter-store').value;
+      const sortBy = document.getElementById('sort-select').value;
+
+      filteredProducts = allProducts.filter(p => {
+        if (cat && p.categoria_nombre !== cat) return false;
+        if (store && !p.comerciosObj[store]) return false;
+        if (q) {
+          const hay = normalizeSearchText(`${p.name} ${p.brand} ${p.ean} ${p.contenido}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filteredProducts.sort((a, b) => {
+        if (sortBy === 'brecha_desc') {
+          if (b.brecha_porcentaje !== a.brecha_porcentaje) return b.brecha_porcentaje - a.brecha_porcentaje;
+          return b.storeDetails.length - a.storeDetails.length;
+        }
+        if (sortBy === 'precio_asc') {
+          const pa = store ? (a.comerciosObj[store] || Infinity) : (a.min_precio || Infinity);
+          const pb = store ? (b.comerciosObj[store] || Infinity) : (b.min_precio || Infinity);
+          return pa - pb;
+        }
+        if (sortBy === 'precio_desc') {
+          const pa = store ? (a.comerciosObj[store] || 0) : (a.min_precio || 0);
+          const pb = store ? (b.comerciosObj[store] || 0) : (b.min_precio || 0);
+          return pb - pa;
+        }
+        if (sortBy === 'reciente') {
+          return String(b.actualizado_at).localeCompare(String(a.actualizado_at));
+        }
+        return 0;
+      });
+
+      renderProductsGrid();
+    }
+
+    function renderProductsGrid() {
+      const grid = document.getElementById('products-grid');
+      document.getElementById('products-loading').classList.add('hidden');
+      const start = currentPage * PAGE_SIZE;
+      const end = Math.min(start + PAGE_SIZE, filteredProducts.length);
+      const pageItems = filteredProducts.slice(start, end);
+
+      const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+      document.getElementById('pagination-info').textContent = filteredProducts.length === 0
+        ? 'Mostrando 0 resultados'
+        : `Mostrando ${start + 1}–${end} de ${filteredProducts.length.toLocaleString('es-AR')} productos`;
+      document.getElementById('page-indicator').textContent = `Página ${currentPage + 1} de ${totalPages}`;
+      document.getElementById('btn-prev').disabled = currentPage === 0;
+      document.getElementById('btn-next').disabled = end >= filteredProducts.length;
+
+      if (pageItems.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-12 text-center bg-slate-900/50 border border-slate-800 rounded-2xl">
+            <p class="text-sm text-slate-400">No se encontraron productos con los filtros actuales.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = pageItems.map((p, localIdx) => {
+        const idx = start + localIdx;
+        const gapRound = Math.round(p.brecha_porcentaje || 0);
+        const gapBadgeClass = gapRound >= 50
+          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+          : 'bg-sky-500/10 text-sky-400 border-sky-500/20';
+
+        return `
+          <div class="bg-slate-900/80 hover:bg-slate-900 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all group">
+            <div onclick="openProductModal(${idx}, 'filtered')" class="cursor-pointer space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 truncate">${escapeHtml(p.brand || 'Sin marca')}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${gapBadgeClass} shrink-0">
+                  Brecha ${gapRound}%
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold text-white leading-snug line-clamp-2 group-hover:text-emerald-300 transition-colors">
+                ${escapeHtml(p.name)}
+              </h3>
+              <div class="text-[11px] text-slate-400 font-mono truncate">
+                EAN: ${escapeHtml(p.ean || '—')} · ${escapeHtml(p.contenido || '—')}
+              </div>
+              ${p.categoria_nombre ? `<div class="inline-block px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] text-slate-400">${escapeHtml(p.categoria_nombre)}</div>` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2">
+              <div onclick="openProductModal(${idx}, 'filtered')" class="cursor-pointer">
+                <div class="text-[11px] text-slate-400">
+                  Mejor en <strong class="text-slate-200">${escapeHtml(p.mejor_comercio || '—')}</strong>
+                </div>
+                <div class="text-lg font-bold text-emerald-400 leading-tight">
+                  ${p.min_precio > 0 ? formatARS(p.min_precio) : '—'}
+                </div>
+                <div class="text-[10px] text-slate-500">
+                  Máx: ${p.max_precio > 0 ? formatARS(p.max_precio) : '—'} · ${p.storeDetails.length} ${p.storeDetails.length === 1 ? 'comercio' : 'comercios'}
+                </div>
+              </div>
+
+              <button onclick="addToCart(${idx}, 'filtered')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-slate-950 transition-colors shrink-0" title="Agregar al Changuito">
+                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function formatARS(val) {
+      const num = Number(val);
+      if (isNaN(num) || num <= 0) return '—';
+      return new Intl.NumberFormat('es-AR', {
+        style: 'currency',
+        currency: 'ARS',
+        maximumFractionDigits: 0
+      }).format(num);
+    }
+
+    // ==========================================
+    // CHANGUITO COMPARADOR E IMPORTADOR DE LISTA
+    // ==========================================
+    function openImportModal() {
+      pendingImportMatches = [];
+      document.getElementById('import-preview-section').classList.add('hidden');
+      document.getElementById('import-results-list').innerHTML = '';
+      document.getElementById('confirm-import-btn').disabled = true;
+      document.getElementById('import-modal').classList.remove('hidden');
+      document.getElementById('import-textarea').focus();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function splitRawInputIntoLines(rawText) {
+      // Limpiar tabs/comillas de planilla y dividir por saltos de línea primero
+      const cleanedRaw = String(rawText || '').replace(/\t+/g, '\n').replace(/^["']|["']$/gm, '');
+      const baseLines = cleanedRaw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const result = [];
+
+      // Patrón que detecta fin de presentación/gramaje/unidad en listas pegadas en bloque continuo
+      const unitBoundaryRegex = /(\b(?:x\s*)?\d+(?:[.,]\d+)?\s*(?:grs?|g|kgs?|k|ml|cc|lts?|l|m|unid(?:ades)?|un|u|sobres?|saquitos?|panos?|paños?|rollos?|capsulas?|tabletas?)\.?(?:\s*(?:x\s*\d+\s*(?:un|u|sobres?)?\.?|\d+\s*u|s\/tacc|qsoft|fuyi|raid|knorr|alicante))?)(?=\s+[A-ZÁÉÍÓÚÑ0-9])/gi;
+
+      baseLines.forEach(line => {
+        if (line.length > 90) {
+          // Intentar primero calce directo contra nombres exactos del catálogo ordenados de mayor a menor longitud
+          let remaining = line;
+          const exactExtracted = [];
+          const sortedCatalogNames = allProducts
+            .map(p => ({ name: (p.name || '').trim(), norm: normalizeSearchText(p.name) }))
+            .filter(x => x.name.length >= 10)
+            .sort((a, b) => b.name.length - a.name.length);
+
+          // Búsqueda rápida por substring exacto (case-insensitive)
+          const remainingLower = remaining.toLowerCase();
+          const foundSpans = [];
+          for (let i = 0; i < sortedCatalogNames.length; i++) {
+            const target = sortedCatalogNames[i].name;
+            const targetLower = target.toLowerCase();
+            let pos = remainingLower.indexOf(targetLower);
+            while (pos !== -1) {
+              const end = pos + target.length;
+              const overlaps = foundSpans.some(s => !(end <= s.start || pos >= s.end));
+              if (!overlaps) {
+                foundSpans.push({ start: pos, end, text: remaining.slice(pos, end) });
+              }
+              pos = remainingLower.indexOf(targetLower, end);
+            }
+          }
+
+          if (foundSpans.length >= 3) {
+            foundSpans.sort((a, b) => a.start - b.start);
+            let cursor = 0;
+            foundSpans.forEach(span => {
+              const between = remaining.slice(cursor, span.start).trim();
+              if (between.length > 4) {
+                between.replace(unitBoundaryRegex, '$1\n').split(/\n/).map(s => s.trim()).filter(Boolean).forEach(p => exactExtracted.push(p));
+              }
+              exactExtracted.push(span.text.trim());
+              cursor = span.end;
+            });
+            const tail = remaining.slice(cursor).trim();
+            if (tail.length > 4) {
+              tail.replace(unitBoundaryRegex, '$1\n').split(/\n/).map(s => s.trim()).filter(Boolean).forEach(p => exactExtracted.push(p));
+            }
+            exactExtracted.forEach(item => result.push(item));
+          } else {
+            const segmented = line.replace(unitBoundaryRegex, '$1\n');
+            segmented.split(/\n/).map(s => s.trim()).filter(Boolean).forEach(part => result.push(part));
+          }
+        } else {
+          result.push(line);
+        }
+      });
+
+      return result;
+    }
+
+    function parseLineQtyAndQuery(rawLine) {
+      let line = rawLine.replace(/^[-*•\d.)]+\s+/, '').trim();
+      let qty = 1;
+
+      const prefixMatch = line.match(/^(\d+)\s*(?:x|un|u|unid(?:ades)?)?\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ].+)$/i);
+      if (prefixMatch && Number(prefixMatch[1]) > 0 && Number(prefixMatch[1]) <= 50) {
+        qty = Number(prefixMatch[1]);
+        line = prefixMatch[2].trim();
+      } else {
+        const suffixMatch = line.match(/^(.+?)\s*(?:x\s*(\d{1,2})|\((\d{1,2})\))$/i);
+        if (suffixMatch) {
+          const parsedQty = Number(suffixMatch[2] || suffixMatch[3]);
+          if (parsedQty > 0 && parsedQty <= 50) {
+            qty = parsedQty;
+            line = suffixMatch[1].trim();
+          }
+        }
+      }
+      return { qty, query: line };
+    }
+
+    function findBestCandidatesForQuery(query) {
+      const cleanQuery = normalizeSearchText(query);
+      if (!cleanQuery) return [];
+
+      // 0. Prioridad absoluta: coincidencia exacta o por inclusión directa del nombre en BD
+      const exactMatches = allProducts.filter(p => {
+        const pNorm = normalizeSearchText(p.name);
+        return pNorm === cleanQuery || (cleanQuery.length >= 12 && pNorm.includes(cleanQuery));
+      });
+      if (exactMatches.length > 0) {
+        exactMatches.sort((a, b) => a.name.length - b.name.length);
+        return exactMatches.slice(0, 6);
+      }
+
+      // 1. Si es código EAN numérico directo
+      const digitsOnly = query.replace(/\D/g, '');
+      if (digitsOnly.length >= 8 && digitsOnly.length <= 14) {
+        const exactEan = allProducts.filter(p => String(p.ean).includes(digitsOnly));
+        if (exactEan.length > 0) return exactEan.slice(0, 5);
+      }
+
+      // 2. Búsqueda tokenizada flexible
+      const expandedQuery = cleanQuery.replace(/(\d+)([a-z]+)/g, '$1 $2').replace(/([a-z]+)(\d+)/g, '$1 $2');
+      const stopWords = new Set(['de', 'del', 'la', 'el', 'en', 'con', 'sin', 'para', 'por', 'x', 'un', 'u', 'gr', 'grs', 'g', 'cc', 'ml', 'lt', 'lts', 'l']);
+      const tokens = expandedQuery
+        .split(' ')
+        .filter(t => (t.length >= 2 && !stopWords.has(t)) || /^\d+$/.test(t));
+
+      if (tokens.length === 0) return [];
+
+      const scored = [];
+      for (let i = 0; i < allProducts.length; i++) {
+        const p = allProducts[i];
+        const hayRaw = normalizeSearchText(`${p.name} ${p.brand} ${p.contenido}`);
+        const hay = hayRaw.replace(/(\d+)([a-z]+)/g, '$1 $2').replace(/([a-z]+)(\d+)/g, '$1 $2');
+        let matchedTokens = 0;
+        let score = 0;
+
+        for (let t = 0; t < tokens.length; t++) {
+          const tok = tokens[t];
+          if (hay.includes(tok)) {
+            matchedTokens++;
+            score += /^\d+$/.test(tok) ? 4 : (tok.length >= 4 ? 3 : 2);
+          }
+        }
+
+        if (matchedTokens > 0) {
+          if (matchedTokens === tokens.length) score += 10;
+          else if (matchedTokens / tokens.length >= 0.7) score += 4;
+          if (p.storeDetails.length > 0) score += 2;
+          score -= Math.max(0, (hay.length - expandedQuery.length) * 0.02);
+          scored.push({ product: p, score, matchedTokens });
+        }
+      }
+
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, 6).map(s => s.product);
+    }
+
+    function previewImportList() {
+      const rawText = document.getElementById('import-textarea').value;
+      const lines = splitRawInputIntoLines(rawText);
+
+      if (lines.length === 0) {
+        showToast('Pegá al menos una línea para importar');
+        return;
+      }
+
+      pendingImportMatches = lines.map((rawLine, idx) => {
+        const { qty, query } = parseLineQtyAndQuery(rawLine);
+        const candidates = findBestCandidatesForQuery(query);
+        return {
+          idx,
+          rawLine,
+          qty,
+          query,
+          candidates,
+          selectedProductId: candidates.length > 0 ? candidates[0].id : null
+        };
+      });
+
+      renderImportPreview();
+    }
+
+    function selectImportCandidate(rowIdx, productId) {
+      const item = pendingImportMatches[rowIdx];
+      if (!item) return;
+      item.selectedProductId = productId ? Number(productId) : null;
+      updateImportConfirmButton();
+    }
+
+    function updateImportConfirmButton() {
+      const validCount = pendingImportMatches.filter(m => m.selectedProductId !== null).length;
+      const btn = document.getElementById('confirm-import-btn');
+      btn.disabled = validCount === 0;
+      btn.querySelector('span').textContent = `Agregar ${validCount} ${validCount === 1 ? 'producto' : 'productos'} al Changuito`;
+    }
+
+    function renderImportPreview() {
+      const section = document.getElementById('import-preview-section');
+      const listEl = document.getElementById('import-results-list');
+      const summaryEl = document.getElementById('import-summary-label');
+
+      const matchedCount = pendingImportMatches.filter(m => m.candidates.length > 0).length;
+      summaryEl.textContent = `${matchedCount} de ${pendingImportMatches.length} líneas encontradas en el catálogo`;
+
+      listEl.innerHTML = pendingImportMatches.map((m, idx) => {
+        if (m.candidates.length === 0) {
+          return `
+            <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="text-rose-300 font-medium">Sin coincidencia:</span>
+                <span class="text-slate-300 font-mono ml-1">${escapeHtml(m.rawLine)}</span>
+              </div>
+              <span class="text-[11px] text-rose-400 shrink-0">No encontrado</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Buscado: <strong class="text-slate-200">${escapeHtml(m.query)}</strong></span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono font-semibold">Cant: ${m.qty}</span>
+            </div>
+            <select onchange="selectImportCandidate(${idx}, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-500">
+              ${m.candidates.map(c => `
+                <option value="${c.id}" ${c.id === m.selectedProductId ? 'selected' : ''}>
+                  ${escapeHtml(c.name)} (${escapeHtml(c.brand)}) — Mejor: ${formatARS(c.min_precio)}
+                </option>
+              `).join('')}
+              <option value="">-- Omitir este ítem --</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      section.classList.remove('hidden');
+      updateImportConfirmButton();
+    }
+
+    function confirmImportToCart() {
+      let addedCount = 0;
+      pendingImportMatches.forEach(m => {
+        if (!m.selectedProductId) return;
+        const product = allProducts.find(p => p.id === m.selectedProductId);
+        if (!product) return;
+
+        const existing = cart.find(item => item.product.id === product.id);
+        if (existing) {
+          existing.qty += m.qty;
+        } else {
+          cart.push({ product, qty: m.qty });
+        }
+        addedCount++;
+      });
+
+      updateCartBadge();
+      saveCartToLocal();
+      renderCart();
+      closeImportModal();
+      showToast(`Se importaron ${addedCount} ${addedCount === 1 ? 'producto' : 'productos'} al Changuito`);
+    }
+
+    function addToCart(idx, source = 'filtered') {
+      const list = source === 'all' ? allProducts : filteredProducts;
+      const product = list[idx];
+      if (!product) return;
+
+      const existing = cart.find(item => item.product.id === product.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ product, qty: 1 });
+      }
+      updateCartBadge();
+      saveCartToLocal();
+      renderCart();
+      showToast(`Agregado: ${product.name.slice(0, 32)}...`);
+    }
+
+    function updateCartQty(index, delta) {
+      if (!cart[index]) return;
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartBadge();
+      saveCartToLocal();
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      updateCartBadge();
+      saveCartToLocal();
+      renderCart();
+    }
+
+    function updateCartBadge() {
+      const badge = document.getElementById('cart-count-badge');
+      const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
+      if (totalItems > 0) {
+        badge.textContent = totalItems;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderCart() {
+      const itemsEl = document.getElementById('cart-items-container');
+      const compEl = document.getElementById('cart-comparison-container');
+      const splitEl = document.getElementById('cart-split-container');
+
+      if (cart.length === 0) {
+        itemsEl.innerHTML = `
+          <div class="py-10 text-center border border-dashed border-slate-800 rounded-xl">
+            <p class="text-xs text-slate-400">Tu changuito está vacío. Hacé clic en el ícono de carrito en cualquier producto para compararlo.</p>
+          </div>
+        `;
+        compEl.innerHTML = '<p class="text-xs text-slate-500">Agregá productos para calcular totales por supermercado.</p>';
+        splitEl.innerHTML = '<p class="text-xs text-slate-500">Agregá productos para ver la división óptima por comercio.</p>';
+        return;
+      }
+
+      itemsEl.innerHTML = cart.map((item, i) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-white truncate">${escapeHtml(item.product.name)}</div>
+            <div class="text-[11px] text-slate-400">Mejor unitario: ${formatARS(item.product.min_precio)} (${escapeHtml(item.product.mejor_comercio || '—')})</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="updateCartQty(${i}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button>
+            <span class="text-xs font-mono w-5 text-center">${item.qty}</span>
+            <button onclick="updateCartQty(${i}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Calcular costo total por cada comercio
+      const storeTotals = {};
+      cart.forEach(({ product, qty }) => {
+        Object.entries(product.comerciosObj).forEach(([store, price]) => {
+          const numPrice = Number(price);
+          if (!isNaN(numPrice) && numPrice > 0) {
+            if (!storeTotals[store]) {
+              storeTotals[store] = { total: 0, matchedItems: 0 };
+            }
+            storeTotals[store].total += numPrice * qty;
+            storeTotals[store].matchedItems += 1;
+          }
+        });
+      });
+
+      const rankedTotals = Object.entries(storeTotals)
+        .map(([store, info]) => ({ store, ...info }))
+        .sort((a, b) => {
+          if (b.matchedItems !== a.matchedItems) return b.matchedItems - a.matchedItems;
+          return a.total - b.total;
+        });
+
+      // Calcular Compra Inteligente Dividida (agrupar cada producto en su comercio más barato)
+      const splitByStore = {};
+      const unpricedItems = [];
+      let optimalSplitTotal = 0;
+
+      cart.forEach(({ product, qty }) => {
+        if (product.storeDetails && product.storeDetails.length > 0) {
+          const best = product.storeDetails[0];
+          const subtotal = best.final * qty;
+          optimalSplitTotal += subtotal;
+          if (!splitByStore[best.store]) {
+            splitByStore[best.store] = { items: [], subtotal: 0 };
+          }
+          splitByStore[best.store].items.push({ product, qty, unitPrice: best.final, subtotal });
+          splitByStore[best.store].subtotal += subtotal;
+        } else {
+          unpricedItems.push({ product, qty });
+        }
+      });
+
+      const sortedSplitStores = Object.entries(splitByStore)
+        .map(([store, data]) => ({ store, ...data }))
+        .sort((a, b) => b.subtotal - a.subtotal);
+
+      // Para comparar peras con peras usamos el comercio más barato que tenga TODOS los ítems.
+      const bestSingleStore = rankedTotals.find(entry => entry.matchedItems === cart.length) || null;
+      const savingsVsSingle = (bestSingleStore && bestSingleStore.total > optimalSplitTotal)
+        ? (bestSingleStore.total - optimalSplitTotal)
+        : 0;
+
+      let splitHtml = `
+        <div class="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-emerald-300">Total Óptimo Combinado</div>
+            <div class="text-lg font-bold text-white">${formatARS(optimalSplitTotal)}</div>
+          </div>
+          ${savingsVsSingle > 0 ? `
+            <div class="text-right">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-bold">
+                Ahorrás ${formatARS(savingsVsSingle)}
+              </span>
+              <div class="text-[10px] text-emerald-300/80 mt-0.5">vs. ${escapeHtml(bestSingleStore.store)}</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      splitHtml += sortedSplitStores.map((group) => `
+        <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-xs font-bold text-white">En ${escapeHtml(group.store)} comprá</span>
+              <span class="text-[11px] text-slate-400">(${group.items.length})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-emerald-400">${formatARS(group.subtotal)}</span>
+              <button type="button" data-copy-store="${escapeHtml(group.store)}" class="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" title="Copiar lista de ${escapeHtml(group.store)}" aria-label="Copiar lista de ${escapeHtml(group.store)}">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+          <ul class="space-y-1.5">
+            ${group.items.map(it => `
+              <li class="flex items-start justify-between gap-2 text-[11px]">
+                <span class="text-slate-300 leading-snug">
+                  <strong class="text-emerald-400 font-mono">${it.qty}x</strong> ${escapeHtml(it.product.name)}
+                </span>
+                <span class="font-mono text-slate-400 shrink-0">${formatARS(it.subtotal)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      if (unpricedItems.length > 0) {
+        splitHtml += `
+          <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-300">
+            ${unpricedItems.length} ${unpricedItems.length === 1 ? 'producto sin precio activo' : 'productos sin precio activo'} en los 6 comercios.
+          </div>
+        `;
+      }
+
+      splitEl.innerHTML = splitHtml;
+
+      compEl.innerHTML = rankedTotals.slice(0, 12).map((entry, idx) => {
+        const isFull = entry.matchedItems === cart.length;
+        return `
+          <div class="p-3 rounded-xl border ${idx === 0 ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-slate-950/60 border-slate-800'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">${idx + 1}. ${escapeHtml(entry.store)}</span>
+              <span class="text-sm font-bold ${idx === 0 ? 'text-emerald-400' : 'text-slate-200'}">${formatARS(entry.total)}</span>
+            </div>
+            <div class="flex items-center justify-between mt-1 text-[11px]">
+              <span class="${isFull ? 'text-emerald-400' : 'text-amber-400'}">
+                ${entry.matchedItems}/${cart.length} productos disponibles
+              </span>
+              ${idx === 0 ? `<span class="text-emerald-400 font-medium">${isFull ? 'Mejor opción' : 'Mejor cobertura'}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function copyStoreSublist(storeName) {
+      const lines = [`🛒 Lista para comprar en ${storeName}:`];
+      let total = 0;
+      cart.forEach(({ product, qty }) => {
+        if (product.storeDetails && product.storeDetails.length > 0 && product.storeDetails[0].store === storeName) {
+          const sub = product.storeDetails[0].final * qty;
+          total += sub;
+          lines.push(`- ${qty}x ${product.name} (${formatARS(sub)})`);
+        }
+      });
+      lines.push(`Subtotal ${storeName}: ${formatARS(total)}`);
+
+      const ok = await copyToClipboard(lines.join('\n'));
+      showToast(ok
+        ? `Lista de ${storeName} copiada al portapapeles`
+        : `No se pudo copiar la lista de ${storeName}`);
+    }
+
+    // ==========================================
+    // MODALES, TABS Y UTILIDADES
+    // ==========================================
+    function openProductModal(idx, source = 'filtered') {
+      const list = source === 'all' ? allProducts : filteredProducts;
+      const p = list[idx];
+      if (!p) return;
+
+      document.getElementById('modal-brand').textContent = p.brand || 'Sin marca';
+      document.getElementById('modal-title').textContent = p.name || 'Producto';
+      document.getElementById('modal-meta').textContent = `EAN: ${p.ean || '—'} · Contenido: ${p.contenido || '—'}${p.categoria_nombre ? ` · ${p.categoria_nombre}` : ''}`;
+      document.getElementById('modal-gap-badge').textContent = `Brecha: ${Math.round(p.brecha_porcentaje || 0)}%`;
+
+      const details = p.storeDetails || [];
+      const minPrice = details.length > 0 ? details[0].final : 0;
+      const listEl = document.getElementById('modal-stores-list');
+
+      if (details.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400">No hay desglose de precios por comercio disponible.</p>';
+      } else {
+        listEl.innerHTML = details.map((item, i) => {
+          const diffPct = minPrice > 0 ? Math.round(((item.final - minPrice) / minPrice) * 100) : 0;
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl ${i === 0 ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-slate-950/70 border border-slate-800'}">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-white">${escapeHtml(item.store)}</span>
+                ${i === 0 ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500 text-slate-950">MÁS BARATO</span>' : ''}
+                ${item.discountPct > 0 ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-500/20 text-amber-300">-${item.discountPct}% lista</span>` : ''}
+              </div>
+              <div class="text-right">
+                <div class="flex items-center justify-end gap-2">
+                  ${item.discountPct > 0 ? `<span class="text-[11px] line-through text-slate-500">${formatARS(item.lista)}</span>` : ''}
+                  <span class="text-xs font-bold text-white">${formatARS(item.final)}</span>
+                </div>
+                ${i > 0 ? `<div class="text-[10px] text-slate-400">+${diffPct}% vs mín.</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const addBtn = document.getElementById('modal-add-cart-btn');
+      addBtn.onclick = () => {
+        addToCart(idx, source);
+        closeProductModal();
+      };
+
+      document.getElementById('product-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    function switchTab(tabName) {
+      ['explorer', 'analytics', 'cart'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          btn.classList.add('bg-slate-800', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('bg-slate-800', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-400');
+        }
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function changePage(delta) {
+      const next = currentPage + delta;
+      const maxPage = Math.max(0, Math.ceil(filteredProducts.length / PAGE_SIZE) - 1);
+      if (next < 0 || next > maxPage) return;
+      currentPage = next;
+      renderProductsGrid();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleConfigModal() {
+      document.getElementById('config-modal').classList.toggle('hidden');
+    }
+
+    function applyConfig() {
+      SUPABASE_URL = document.getElementById('cfg-url').value.trim();
+      SUPABASE_KEY = document.getElementById('cfg-key').value.trim();
+      TABLE_NAME = document.getElementById('cfg-table').value.trim() || 'precios_productos';
+      isDemoMode = false;
+      currentPage = 0;
+      toggleConfigModal();
+      initSupabase();
+    }
+
+    function setConnectionStatus(status, label) {
+      const badge = document.getElementById('connection-badge');
+      if (status === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${escapeHtml(label)}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${escapeHtml(label)}`;
+      }
+    }
+
+    function showError(title, msg) {
+      document.getElementById('error-title').textContent = title;
+      document.getElementById('error-message').textContent = msg;
+      document.getElementById('error-banner').classList.remove('hidden');
+    }
+
+    function loadDemoFallback() {
+      isDemoMode = true;
+      document.getElementById('error-banner').classList.add('hidden');
+      document.getElementById('sync-progress-bar').classList.add('hidden');
+      setConnectionStatus('connected', 'Modo Muestra');
+      const demoRows = [
+        { id: 1, ean: '7790895000997', categoria_nombre: 'Bebidas', brand: 'Coca-Cola', name: 'Gaseosa Coca-Cola Sabor Original 2.25 L', contenido: '2.25 L', coto_final: 2850, carrefour_final: 2990, maxiconsumo_final: 2490, jumbo_final: 3150, dia_final: 2790 },
+        { id: 2, ean: '7790742000105', categoria_nombre: 'Lácteos', brand: 'La Serenísima', name: 'Leche Entera UAT Larga Vida 1 L', contenido: '1 L', coto_final: 1450, carrefour_final: 1520, jumbo_final: 1680, masonline_final: 1390 }
+      ];
+      allProducts = demoRows.map(normalizeProduct);
+      totalCount = allProducts.length;
+      updateGlobalKPIs();
+      renderGlobalAnalytics();
+      applyLocalFiltersAndSort();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2500);
+    }
+
+    async function copyRlsSql() {
+      const sqlText = document.getElementById('rls-sql-code').textContent;
+      const ok = await copyToClipboard(sqlText);
+      showToast(ok ? 'SQL copiado al portapapeles' : 'No se pudo copiar el SQL');
+    }
+
+    async function detectAvailableTables() {
+      const listEl = document.getElementById('detected-tables-list');
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = '<span class="text-slate-400">Consultando esquema REST de Supabase...</span>';
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        const spec = await res.json();
+        const paths = Object.keys(spec.paths || {})
+          .map(p => p.replace(/^\//, ''))
+          .filter(p => p && !p.startsWith('rpc/'));
+
+        if (paths.length === 0) {
+          listEl.innerHTML = '<span class="text-amber-300">No se encontraron tablas expuestas en el esquema público.</span>';
+          return;
+        }
+
+        listEl.innerHTML = `
+          <div class="text-slate-300 mb-2 font-medium">Tablas encontradas en tu API (hacé clic para probar):</div>
+          <div class="flex flex-wrap gap-2">
+            ${paths.map(t => `
+              <button type="button" data-detected-table="${escapeHtml(t)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 font-mono text-xs border border-slate-700 transition-colors">
+                ${escapeHtml(t)}
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } catch (e) {
+        listEl.innerHTML = `<span class="text-rose-400">Error inspeccionando tablas: ${escapeHtml(e.message)}</span>`;
+      }
+    }
+
+    function selectDetectedTable(tableName) {
+      TABLE_NAME = tableName;
+      document.getElementById('cfg-table').value = tableName;
+      document.getElementById('active-table-label').textContent = tableName;
+      currentPage = 0;
+      fetchAllCatalogFromServer();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
