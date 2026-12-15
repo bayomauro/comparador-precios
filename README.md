@@ -58,6 +58,37 @@ where schemaname = 'public' and tablename = 'precios_productos';
 
 > Si el mismo proyecto de Supabase tiene otras tablas expuestas (por ejemplo `precios_carnicerias`), aplicá el mismo criterio: `select` para `anon`, sin `insert`, `update` ni `delete`.
 
+### ¿Y si yo cargo los productos con un INSERT?
+
+Cerrar el rol `anon` **no afecta** las cargas que hagas desde:
+
+- El **SQL Editor** o el **Table Editor** del dashboard de Supabase.
+- Un script con la **secret key** (`sb_secret_...` o `service_role`), que se saltea RLS.
+- Una conexión directa a Postgres con un usuario propio.
+
+Solo bloquea a quien intente escribir usando la `publishable key` pública, que es justamente lo que hay que evitar.
+
+Para las cargas automáticas usá una credencial de escritura separada y nunca la pongas en `index.html` ni la subas al repo:
+
+```python
+import os
+from supabase import create_client
+
+sb = create_client(
+    os.environ["SUPABASE_URL"],
+    os.environ["SUPABASE_SECRET_KEY"],  # sb_secret_... / service_role
+)
+sb.table("precios_productos").insert(rows).execute()
+```
+
+```bash
+# .env (agregalo a .gitignore)
+SUPABASE_URL=https://nukgdztrgvystsinjbdr.supabase.co
+SUPABASE_SECRET_KEY=sb_secret_...
+```
+
+Si la carga corre en GitHub Actions, guardá la secret key en **Settings → Secrets and variables → Actions** y usala como `${{ secrets.SUPABASE_SECRET_KEY }}`.
+
 ## Correr localmente
 
 No necesita build. Alcanza con servir la carpeta:
