@@ -74,13 +74,6 @@
       outline: 2px solid #34d399;
       outline-offset: 2px;
     }
-    .product-open:focus-visible {
-      outline: none;
-    }
-    .product-card:has(.product-open:focus-visible) {
-      outline: 2px solid #34d399;
-      outline-offset: 2px;
-    }
     /* Mobile: controles táctiles de al menos 44px y texto de inputs 16px (evita zoom iOS) */
     @media (max-width: 639px) {
       button:not(.help-dot), select, summary,
@@ -98,12 +91,6 @@
     @media (max-width: 639px) {
       .filters-panel.filters-collapsed {
         display: none;
-      }
-    }
-    /* KPIs globales ocultos en mobile fuera del explorador */
-    @media (max-width: 639px) {
-      .kpi-hide-mobile {
-        display: none !important;
       }
     }
     /* Entrada sutil de modales */
@@ -165,14 +152,10 @@
       </button>
 
       <!-- Navigation Tabs: Full width 3-column grid on mobile/embed, auto pill bar on desktop -->
-      <nav role="tablist" aria-label="Secciones" class="order-3 sm:order-2 w-full sm:w-auto grid grid-cols-3 sm:flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800 gap-0.5 sm:gap-1">
+      <nav role="tablist" aria-label="Secciones" class="order-3 sm:order-2 w-full sm:w-auto grid grid-cols-2 sm:flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800 gap-0.5 sm:gap-1">
         <button type="button" role="tab" aria-selected="true" aria-controls="view-explorer" onclick="switchTab('explorer')" id="tab-explorer" class="tab-btn w-full sm:w-auto justify-center px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-slate-800 text-white shadow-sm flex items-center gap-0.5 sm:gap-1.5">
           <i data-lucide="search" class="w-4 h-4 text-emerald-400 shrink-0"></i>
           <span class="whitespace-nowrap">Explorador</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="view-analytics" onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn w-full sm:w-auto justify-center px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center gap-0.5 sm:gap-1.5">
-          <i data-lucide="pie-chart" class="w-4 h-4 shrink-0"></i>
-          <span class="whitespace-nowrap">Ranking</span>
         </button>
         <button type="button" role="tab" aria-selected="false" aria-controls="view-cart" onclick="switchTab('cart')" id="tab-cart" class="tab-btn w-full sm:w-auto justify-center px-1 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white flex items-center gap-0.5 sm:gap-1.5">
           <i data-lucide="shopping-cart" class="w-4 h-4 shrink-0"></i>
@@ -194,7 +177,7 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button onclick="fetchAllCatalogFromServer()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
+        <button onclick="retrySearch()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
           Reintentar
         </button>
         <button onclick="toggleConfigModal()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-medium border border-rose-500/30 transition-colors">
@@ -208,160 +191,105 @@
   </div>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
-    <!-- Full Catalog Sync Progress Bar -->
-    <div id="sync-progress-bar" role="status" aria-live="polite" class="mb-4 bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0 flex-1">
-        <div aria-hidden="true" class="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center justify-between text-xs mb-1">
-            <span class="font-medium text-emerald-300" id="sync-status-text">Actualizando catálogo de productos…</span>
-            <span class="font-mono text-slate-400" id="sync-progress-pct">0%</span>
-          </div>
-          <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
-            <div id="sync-progress-fill" class="h-full bg-emerald-400 transition-all duration-200" style="width: 5%"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Buscador principal -->
+    <section id="hero" aria-labelledby="hero-title" class="mb-6 sm:mb-8">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 id="hero-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Compará precios antes de comprar</h2>
+        <p class="mt-2 text-sm text-slate-400">Buscá un producto y mirá cuánto sale en Carrefour, Coto, Jumbo, MasOnline, Maxiconsumo y Día.</p>
 
-    <!-- KPI Summary Strip -->
-    <!-- KPI Summary Strip -->
-    <section id="kpi-section" aria-label="Resumen del catálogo" class="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6 overflow-x-auto pb-1 sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x">
-      <div class="min-w-[148px] flex-1 sm:min-w-0 snap-start bg-slate-900/70 border border-slate-800/80 rounded-2xl p-3 sm:p-4">
-        <div class="flex items-center justify-between gap-2 text-slate-400 text-xs font-medium mb-1">
-          <span>Productos</span>
-          <i data-lucide="package" class="w-4 h-4 text-slate-400"></i>
+        <div class="relative mt-5">
+          <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="text"
+            id="search-input"
+            aria-label="Buscar productos por nombre, marca o código EAN"
+            placeholder="Ej.: leche, yerba, aceite o EAN"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            inputmode="search"
+            class="w-full bg-slate-900 border-2 border-slate-800 focus:border-emerald-500/70 rounded-2xl pl-12 pr-12 py-3.5 sm:py-4 text-base text-white placeholder-slate-400 transition-colors"
+          />
+          <button type="button" id="search-clear" onclick="clearSearch()" aria-label="Borrar búsqueda" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
-        <div class="text-xl sm:text-2xl font-bold text-white tabular-nums" id="kpi-total-products">—</div>
-        <div class="hidden sm:block text-xs text-slate-400 mt-1" id="kpi-total-db">Calculando sobre el catálogo completo…</div>
-      </div>
 
-      <div class="min-w-[148px] flex-1 sm:min-w-0 snap-start bg-slate-900/70 border border-slate-800/80 rounded-2xl p-3 sm:p-4">
-        <div class="flex items-center justify-between gap-2 text-slate-400 text-xs font-medium mb-1">
-          <span>Comercio Líder</span>
-          <i data-lucide="award" class="w-4 h-4 text-slate-400"></i>
-        </div>
-        <div class="text-xl sm:text-2xl font-bold text-white truncate" id="kpi-top-store">—</div>
-        <div class="hidden sm:block text-xs text-emerald-400 mt-1" id="kpi-top-store-sub">Mayor cantidad de mejores precios</div>
-      </div>
-
-      <div class="min-w-[148px] flex-1 sm:min-w-0 snap-start bg-slate-900/70 border border-slate-800/80 rounded-2xl p-3 sm:p-4" title="Diferencia porcentual entre el precio más barato y el más caro de cada producto entre supermercados. Los valores muy altos pueden ser errores de carga.">
-        <div class="flex items-center justify-between gap-2 text-slate-400 text-xs font-medium mb-1">
-          <span class="inline-flex items-center gap-1">Brecha Promedio
-            <button type="button" onclick="showToast('La brecha compara el precio más barato y el más caro de cada producto entre supermercados. Valores muy altos pueden ser errores de carga.')" aria-label="Qué significa Brecha Promedio" title="Diferencia entre el precio más barato y el más caro. Valores muy altos pueden ser errores de carga." class="help-dot w-5 h-5 inline-flex items-center justify-center rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-white hover:border-slate-500 transition-colors">?</button>
-          </span>
-          <i data-lucide="trending-up" class="w-4 h-4 text-slate-400"></i>
-        </div>
-        <div class="text-xl sm:text-2xl font-bold text-white tabular-nums" id="kpi-avg-gap">—</div>
-        <div class="hidden sm:block text-xs text-slate-400 mt-1">Diferencia entre precio mín. y máx.</div>
-      </div>
-
-      <div class="min-w-[148px] flex-1 sm:min-w-0 snap-start bg-slate-900/70 border border-slate-800/80 rounded-2xl p-3 sm:p-4">
-        <div class="flex items-center justify-between gap-2 text-slate-400 text-xs font-medium mb-1">
-          <span>Comercios Activos</span>
-          <i data-lucide="store" class="w-4 h-4 text-slate-400"></i>
-        </div>
-        <div class="text-xl sm:text-2xl font-bold text-white tabular-nums" id="kpi-stores-count">—</div>
-        <div class="hidden sm:block text-xs text-slate-400 mt-1">Cadenas con precios activos</div>
+        <div id="hero-chips" class="mt-3 flex flex-wrap items-center justify-center gap-2"></div>
+        <p id="catalog-meta" class="mt-3 text-xs text-slate-400 tabular-nums">Consultando catálogo…</p>
       </div>
     </section>
 
     <!-- VIEW 1: EXPLORADOR DE PRODUCTOS -->
     <div id="view-explorer" role="tabpanel" aria-labelledby="tab-explorer" class="space-y-4">
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3">
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1 min-w-0">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input
-              type="text"
-              id="search-input"
-              aria-label="Buscar productos por nombre, marca o código EAN"
-              placeholder="Buscar por nombre, marca o código EAN..."
-              class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-          <button type="button" id="filters-toggle-btn" onclick="toggleFiltersPanel()" aria-expanded="false" aria-controls="filters-panel" class="sm:hidden shrink-0 inline-flex items-center gap-1.5 px-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs font-medium">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 sm:hidden">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Filtros</span>
+          <button type="button" id="filters-toggle-btn" onclick="toggleFiltersPanel()" aria-expanded="false" aria-controls="filters-panel" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 text-xs font-medium">
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-400"></i>
             <span>Filtros</span>
             <span id="filters-active-count" style="display:none" class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-xs font-bold leading-none">0</span>
           </button>
         </div>
 
-        <div id="filters-panel" class="filters-panel filters-collapsed grid grid-cols-1 sm:grid-cols-3 lg:flex gap-2">
-          <select id="filter-category" aria-label="Filtrar por categoría" class="w-full lg:w-auto bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:border-emerald-500/60 lg:min-w-[165px] disabled:opacity-50">
+        <div id="filters-panel" class="filters-panel filters-collapsed grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 sm:mt-0">
+          <select id="filter-category" aria-label="Filtrar por categoría" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:border-emerald-500/60 disabled:opacity-50">
             <option value="">Todas las categorías</option>
           </select>
 
-          <select id="filter-store" aria-label="Filtrar por comercio" class="w-full lg:w-auto bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:border-emerald-500/60 lg:min-w-[155px] disabled:opacity-50">
+          <select id="filter-store" aria-label="Filtrar por comercio" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:border-emerald-500/60 disabled:opacity-50">
             <option value="">Todos los comercios</option>
           </select>
 
-          <select id="sort-select" aria-label="Ordenar productos" class="w-full lg:w-auto bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:border-emerald-500/60 lg:min-w-[175px] disabled:opacity-50">
+          <select id="sort-select" aria-label="Ordenar productos" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:border-emerald-500/60 disabled:opacity-50">
             <option value="relevancia">Relevancia</option>
             <option value="precio_asc">Menor precio final</option>
             <option value="precio_desc">Mayor precio final</option>
-            <option value="reciente">Más recientes</option>
             <option value="brecha_desc">Mayor brecha (%)</option>
+            <option value="reciente">Más recientes</option>
           </select>
         </div>
       </div>
 
       <div id="active-filters" class="hidden flex-wrap items-center gap-2"></div>
 
+      <div id="results-heading" class="hidden flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 class="text-sm font-semibold text-white">Resultados</h2>
+        <span id="results-count" class="text-xs text-slate-400 tabular-nums"></span>
+      </div>
+      <p id="results-note" class="hidden text-xs text-amber-300/90"></p>
+
       <!-- Products Loading Skeleton -->
-      <div id="products-loading" role="status" aria-live="polite" aria-label="Cargando productos">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-hidden="true">
+      <div id="products-loading" role="status" aria-live="polite" aria-label="Buscando productos" class="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-hidden="true">
           <div class="skeleton bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2"><div class="h-3 w-20 bg-slate-800 rounded"></div><div class="h-4 w-20 bg-slate-800 rounded-full"></div></div>
             <div class="h-4 w-11/12 bg-slate-800 rounded"></div>
             <div class="h-4 w-7/12 bg-slate-800 rounded"></div>
-            <div class="h-3 w-32 bg-slate-800 rounded"></div>
-            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2"><div class="space-y-1.5"><div class="h-3 w-16 bg-slate-800 rounded"></div><div class="h-5 w-24 bg-slate-800 rounded"></div><div class="h-3 w-28 bg-slate-800 rounded"></div></div><div class="w-11 h-11 bg-slate-800 rounded-xl"></div></div>
+            <div class="grid grid-cols-3 gap-2"><div class="h-14 bg-slate-800 rounded-xl"></div><div class="h-14 bg-slate-800 rounded-xl"></div><div class="h-14 bg-slate-800 rounded-xl"></div></div>
+            <div class="h-24 bg-slate-800/70 rounded-xl"></div>
           </div>
           <div class="skeleton bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2"><div class="h-3 w-24 bg-slate-800 rounded"></div><div class="h-4 w-20 bg-slate-800 rounded-full"></div></div>
             <div class="h-4 w-10/12 bg-slate-800 rounded"></div>
             <div class="h-4 w-6/12 bg-slate-800 rounded"></div>
-            <div class="h-3 w-28 bg-slate-800 rounded"></div>
-            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2"><div class="space-y-1.5"><div class="h-3 w-16 bg-slate-800 rounded"></div><div class="h-5 w-20 bg-slate-800 rounded"></div><div class="h-3 w-28 bg-slate-800 rounded"></div></div><div class="w-11 h-11 bg-slate-800 rounded-xl"></div></div>
-          </div>
-          <div class="skeleton bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3 md:hidden lg:block">
-            <div class="flex items-center justify-between gap-2"><div class="h-3 w-20 bg-slate-800 rounded"></div><div class="h-4 w-20 bg-slate-800 rounded-full"></div></div>
-            <div class="h-4 w-9/12 bg-slate-800 rounded"></div>
-            <div class="h-4 w-8/12 bg-slate-800 rounded"></div>
-            <div class="h-3 w-24 bg-slate-800 rounded"></div>
-            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2"><div class="space-y-1.5"><div class="h-3 w-16 bg-slate-800 rounded"></div><div class="h-5 w-24 bg-slate-800 rounded"></div><div class="h-3 w-28 bg-slate-800 rounded"></div></div><div class="w-11 h-11 bg-slate-800 rounded-xl"></div></div>
-          </div>
-          <div class="skeleton bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3 hidden md:block">
-            <div class="flex items-center justify-between gap-2"><div class="h-3 w-20 bg-slate-800 rounded"></div><div class="h-4 w-20 bg-slate-800 rounded-full"></div></div>
-            <div class="h-4 w-11/12 bg-slate-800 rounded"></div>
-            <div class="h-4 w-7/12 bg-slate-800 rounded"></div>
-            <div class="h-3 w-32 bg-slate-800 rounded"></div>
-            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2"><div class="space-y-1.5"><div class="h-3 w-16 bg-slate-800 rounded"></div><div class="h-5 w-24 bg-slate-800 rounded"></div><div class="h-3 w-28 bg-slate-800 rounded"></div></div><div class="w-11 h-11 bg-slate-800 rounded-xl"></div></div>
-          </div>
-          <div class="skeleton bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3 hidden md:block">
-            <div class="flex items-center justify-between gap-2"><div class="h-3 w-24 bg-slate-800 rounded"></div><div class="h-4 w-20 bg-slate-800 rounded-full"></div></div>
-            <div class="h-4 w-10/12 bg-slate-800 rounded"></div>
-            <div class="h-4 w-6/12 bg-slate-800 rounded"></div>
-            <div class="h-3 w-28 bg-slate-800 rounded"></div>
-            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2"><div class="space-y-1.5"><div class="h-3 w-16 bg-slate-800 rounded"></div><div class="h-5 w-20 bg-slate-800 rounded"></div><div class="h-3 w-28 bg-slate-800 rounded"></div></div><div class="w-11 h-11 bg-slate-800 rounded-xl"></div></div>
+            <div class="grid grid-cols-3 gap-2"><div class="h-14 bg-slate-800 rounded-xl"></div><div class="h-14 bg-slate-800 rounded-xl"></div><div class="h-14 bg-slate-800 rounded-xl"></div></div>
+            <div class="h-24 bg-slate-800/70 rounded-xl"></div>
           </div>
           <div class="skeleton bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3 hidden md:block">
             <div class="flex items-center justify-between gap-2"><div class="h-3 w-20 bg-slate-800 rounded"></div><div class="h-4 w-20 bg-slate-800 rounded-full"></div></div>
             <div class="h-4 w-9/12 bg-slate-800 rounded"></div>
             <div class="h-4 w-8/12 bg-slate-800 rounded"></div>
-            <div class="h-3 w-24 bg-slate-800 rounded"></div>
-            <div class="pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2"><div class="space-y-1.5"><div class="h-3 w-16 bg-slate-800 rounded"></div><div class="h-5 w-24 bg-slate-800 rounded"></div><div class="h-3 w-28 bg-slate-800 rounded"></div></div><div class="w-11 h-11 bg-slate-800 rounded-xl"></div></div>
+            <div class="grid grid-cols-3 gap-2"><div class="h-14 bg-slate-800 rounded-xl"></div><div class="h-14 bg-slate-800 rounded-xl"></div><div class="h-14 bg-slate-800 rounded-xl"></div></div>
+            <div class="h-24 bg-slate-800/70 rounded-xl"></div>
           </div>
         </div>
-        <span class="sr-only">Cargando catálogo de productos…</span>
+        <span class="sr-only">Buscando productos…</span>
       </div>
 
-      <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Cards injected via JS -->
-      </div>
+      <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
       <!-- RLS / Empty DB Diagnostic Box -->
       <div id="rls-diagnostic-box" class="hidden bg-slate-900/90 border border-amber-500/40 rounded-2xl p-5 space-y-4">
@@ -424,34 +352,7 @@
       </div>
     </div>
 
-    <!-- VIEW 2: RANKING & AUDITORÍA QA -->
-    <div id="view-analytics" role="tabpanel" aria-labelledby="tab-analytics" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-base font-semibold text-white">Ranking: Mejor Precio por Comercio</h2>
-              <p class="text-xs text-slate-400">Cantidad de veces que cada cadena tiene el precio mínimo</p>
-            </div>
-            <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
-          </div>
-          <div id="store-ranking-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-base font-semibold text-white">Auditoría Data QA (Alertas de Brecha)</h2>
-              <p class="text-xs text-slate-400">Productos con dispersión extrema (>150%) para revisar scraping</p>
-            </div>
-            <i data-lucide="shield-alert" class="w-5 h-5 text-rose-400"></i>
-          </div>
-          <div id="qa-anomalies-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- VIEW 3: SIMULADOR DE CHANGUITO -->
+    <!-- VIEW 2: SIMULADOR DE CHANGUITO -->
     <div id="view-cart" role="tabpanel" aria-labelledby="tab-cart" class="hidden">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5">
@@ -537,10 +438,11 @@
           ></textarea>
           <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
             <span class="text-xs text-slate-400">Se buscarán coincidencias en todo el catálogo. Las dudosas quedan marcadas para revisar.</span>
-            <button type="button" onclick="previewImportList()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5">
+            <button type="button" data-import-search onclick="previewImportList()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
               <span>Buscar coincidencias</span>
             </button>
+            <span id="import-progress-label" class="hidden text-xs text-emerald-300" role="status" aria-live="polite"></span>
           </div>
         </div>
 
@@ -558,35 +460,6 @@
         <button type="button" id="confirm-import-btn" onclick="confirmImportToCart()" disabled class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold text-xs transition-colors flex items-center gap-1.5">
           <i data-lucide="check" class="w-4 h-4"></i>
           <span>Agregar seleccionados al Changuito</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Detalle de Producto -->
-  <div id="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-      <div class="p-5 border-b border-slate-800 flex items-start justify-between gap-4">
-        <div>
-          <span id="modal-brand" class="text-xs font-semibold uppercase tracking-wider text-emerald-400">MARCA</span>
-          <h3 id="modal-title" class="text-lg font-bold text-white mt-0.5 leading-snug">Nombre del producto</h3>
-          <p id="modal-meta" class="text-xs text-slate-400 mt-1 font-mono">EAN: — · Contenido: —</p>
-        </div>
-        <button type="button" onclick="closeProductModal()" aria-label="Cerrar detalle del producto" class="w-11 h-11 sm:w-9 sm:h-9 shrink-0 inline-flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="p-5 max-h-[60vh] overflow-y-auto">
-        <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
-          <span>Comparativa en comercios disponibles</span>
-          <span id="modal-gap-badge" class="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium">Brecha: 0%</span>
-        </div>
-        <div id="modal-stores-list" class="space-y-2"></div>
-      </div>
-      <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex justify-end gap-2">
-        <button type="button" id="modal-add-cart-btn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition-colors flex items-center gap-1.5">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Agregar al Changuito</span>
         </button>
       </div>
     </div>
@@ -623,7 +496,7 @@
       </details>
 
       <div class="mt-5 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
-        <button type="button" onclick="toggleConfigModal(); fetchAllCatalogFromServer();" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5" title="Recargar catálogo completo desde Supabase">
+        <button type="button" onclick="toggleConfigModal(); reloadData();" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5" title="Volver a consultar el catálogo en Supabase">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refresh-icon"></i>
           <span>Actualizar datos</span>
         </button>
@@ -643,24 +516,34 @@
 
   <script>
     // ==========================================
-    // ESTADO GLOBAL Y CONFIGURACIÓN SUPABASE
+    // CONFIGURACIÓN Y ESTADO
     // ==========================================
     let SUPABASE_URL = 'https://nukgdztrgvystsinjbdr.supabase.co';
     let SUPABASE_KEY = 'sb_publishable_DS3z9GulUKHkCA9xiNQZQA_yLRNZtsY';
     let TABLE_NAME = 'precios_productos';
 
-    let sbClient = null;
-    let allProducts = [];
-    let filteredProducts = [];
+    const PAGE_SIZE = 12;
+    const WINDOW_LIMIT = 400;
+    const CATEGORY_CACHE_KEY = 'comparador_categories_v2';
+    const CATEGORY_CACHE_TTL = 24 * 60 * 60 * 1000;
+    const QUICK_SEARCHES = ['leche', 'yerba', 'aceite', 'coca', 'arroz'];
+
     let currentPage = 0;
-    const PAGE_SIZE = 24;
-    let totalCount = 0;
+    let pageItems = [];
+    let windowRows = [];
+    let windowMode = false;
+    let totalResults = 0;
+    let searchToken = 0;
     let isDemoMode = false;
+    let demoProducts = [];
+    let searchDebounceTimer = null;
     let cart = [];
     const CART_STORAGE_KEY = 'comparador_saved_cart_v1';
     let pendingImportMatches = [];
-    let detectedColumns = [];
-    let lastRawRow = null;
+    let importSearching = false;
+    let lastFocusedElement = null;
+    let toastTimer = null;
+    const MODAL_IDS = ['import-modal', 'config-modal'];
 
     const STORE_COLUMNS = [
       { key: 'carrefour', label: 'Carrefour' },
@@ -671,9 +554,73 @@
       { key: 'dia', label: 'Día' }
     ];
 
-    let lastFocusedElement = null;
-    let toastTimer = null;
-    const MODAL_IDS = ['import-modal', 'product-modal', 'config-modal'];
+    // ==========================================
+    // UTILIDADES GENERALES
+    // ==========================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function formatARS(val) {
+      const num = Number(val);
+      if (isNaN(num) || num <= 0) return '—';
+      return new Intl.NumberFormat('es-AR', {
+        style: 'currency',
+        currency: 'ARS',
+        maximumFractionDigits: 0
+      }).format(num);
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      try {
+        return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function formatLongDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      try {
+        return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function gapDisplayInfo(gap) {
+      const n = Math.max(0, Math.round(Number(gap) || 0));
+      if (n > 999) {
+        return {
+          display: '>999%',
+          title: `Brecha estimada: ${n.toLocaleString('es-AR')}% (revisar datos)`
+        };
+      }
+      return {
+        display: `${n.toLocaleString('es-AR')}%`,
+        title: `Diferencia entre el precio más barato y el más caro: ${n.toLocaleString('es-AR')}%`
+      };
+    }
 
     function refreshIcons() {
       if (!window.lucide) return;
@@ -684,6 +631,23 @@
       });
     }
 
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function showError(title, msg) {
+      document.getElementById('error-title').textContent = title;
+      document.getElementById('error-message').textContent = msg;
+      document.getElementById('error-banner').classList.remove('hidden');
+    }
+
+    // ==========================================
+    // MODALES Y FOCO
+    // ==========================================
     function getOpenModal() {
       for (const id of MODAL_IDS) {
         const modal = document.getElementById(id);
@@ -734,406 +698,75 @@
       btn.setAttribute('aria-expanded', String(willOpen));
     }
 
-    function updateFiltersUi() {
-      const search = document.getElementById('search-input')?.value.trim() || '';
-      const cat = document.getElementById('filter-category')?.value || '';
-      const store = document.getElementById('filter-store')?.value || '';
-      const sort = document.getElementById('sort-select')?.value || 'relevancia';
-
-      const countBadge = document.getElementById('filters-active-count');
-      const activeCount = [cat, store, sort !== 'relevancia' ? sort : ''].filter(Boolean).length;
-      if (countBadge) {
-        countBadge.textContent = String(activeCount);
-        countBadge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
-      }
-
-      const container = document.getElementById('active-filters');
-      if (!container) return;
-      const chips = [];
-      const chip = (label, type) => `
-        <button type="button" onclick="clearFilter('${type}')" aria-label="Quitar filtro ${escapeHtml(label)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition-colors">
-          <span>${escapeHtml(label)}</span>
-          <span aria-hidden="true" class="text-slate-400">×</span>
-        </button>`;
-      if (search) chips.push(chip(`Búsqueda: "${search}"`, 'search'));
-      if (cat) chips.push(chip(`Categoría: ${cat}`, 'category'));
-      if (store) chips.push(chip(`Comercio: ${store}`, 'store'));
-      if (sort !== 'relevancia') {
-        const sortLabel = document.getElementById('sort-select')?.selectedOptions?.[0]?.textContent?.trim() || 'Orden';
-        chips.push(chip(`Orden: ${sortLabel}`, 'sort'));
-      }
-      if (chips.length === 0) {
-        container.classList.add('hidden');
-        container.classList.remove('flex');
-        container.innerHTML = '';
-        return;
-      }
-      container.innerHTML = chips.join('') + `
-        <button type="button" onclick="clearAllFilters()" class="px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 transition-colors">
-          Limpiar filtros
-        </button>`;
-      container.classList.remove('hidden');
-      container.classList.add('flex');
+    // ==========================================
+    // CAPA DE DATOS (consulta puntual a Supabase)
+    // ==========================================
+    function apiUrl(params) {
+      const base = SUPABASE_URL.replace(/\/+$/, '');
+      return `${base}/rest/v1/${encodeURIComponent(TABLE_NAME)}?${params.join('&')}`;
     }
 
-    function clearFilter(type) {
-      if (type === 'search') document.getElementById('search-input').value = '';
-      if (type === 'category') document.getElementById('filter-category').value = '';
-      if (type === 'store') document.getElementById('filter-store').value = '';
-      if (type === 'sort') document.getElementById('sort-select').value = 'relevancia';
-      currentPage = 0;
-      applyLocalFiltersAndSort();
+    function apiHeaders(withCount) {
+      return {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        Prefer: withCount ? 'count=exact' : 'count=none'
+      };
     }
 
-    function clearAllFilters() {
-      document.getElementById('search-input').value = '';
-      document.getElementById('filter-category').value = '';
-      document.getElementById('filter-store').value = '';
-      document.getElementById('sort-select').value = 'relevancia';
-      currentPage = 0;
-      applyLocalFiltersAndSort();
+    function parseContentRange(header) {
+      const value = String(header || '');
+      const total = Number(value.split('/')[1]);
+      return Number.isFinite(total) ? total : null;
     }
 
-    function setPaginationVisible(show) {
-      const pagination = document.getElementById('pagination-container');
-      if (!pagination) return;
-      pagination.classList.toggle('hidden', !show);
-      pagination.classList.toggle('flex', show);
+    function tokenizeQuery(raw) {
+      return String(raw || '')
+        .toLowerCase()
+        .replace(/[,()*"'`]/g, ' ')
+        .split(/\s+/)
+        .map(t => t.trim())
+        .filter(Boolean)
+        .slice(0, 6);
     }
 
-    function setCatalogLoading(isLoading, opts = {}) {
-      const loadingEl = document.getElementById('products-loading');
-      const grid = document.getElementById('products-grid');
-      const activeFilters = document.getElementById('active-filters');
-      const controls = ['search-input', 'filter-category', 'filter-store', 'sort-select'].map(id => document.getElementById(id));
-
-      if (isLoading) {
-        if (loadingEl) loadingEl.classList.remove('hidden');
-        if (grid) grid.innerHTML = '';
-        setPaginationVisible(false);
-        if (activeFilters) {
-          activeFilters.classList.add('hidden');
-          activeFilters.classList.remove('flex');
-        }
-        controls.forEach(el => { if (el) el.disabled = true; });
-        return;
-      }
-
-      if (loadingEl) loadingEl.classList.add('hidden');
-      controls.forEach(el => { if (el) el.disabled = false; });
-      if (opts.hidePagination) {
-        setPaginationVisible(false);
-        if (opts.message && grid) {
-          grid.innerHTML = `<div class="col-span-full py-12 px-4 text-center bg-slate-900/50 border border-slate-800 rounded-2xl"><p class="text-sm text-slate-300">${escapeHtml(opts.message)}</p></div>`;
-        }
-      }
+    function orClauseForToken(token) {
+      const t = encodeURIComponent(token);
+      return `or(name.ilike.*${t}*,brand.ilike.*${t}*,ean.ilike.*${t}*)`;
     }
 
-    window.onload = function () {
-      refreshIcons();
-      populateStoreFilter();
-      bindEvents();
-      loadCartFromLocal();
-      initSupabase();
-    };
-
-    function bindEvents() {
-      const searchInput = document.getElementById('search-input');
-      const catSelect = document.getElementById('filter-category');
-      const storeSelect = document.getElementById('filter-store');
-      const sortSelect = document.getElementById('sort-select');
-
-      let debounceTimer = null;
-      if (searchInput) {
-        searchInput.addEventListener('input', () => {
-          clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(() => {
-            currentPage = 0;
-            applyLocalFiltersAndSort();
-          }, 180);
-        });
-      }
-
-      if (catSelect) {
-        catSelect.addEventListener('change', () => {
-          currentPage = 0;
-          applyLocalFiltersAndSort();
-        });
-      }
-
-      if (storeSelect) {
-        storeSelect.addEventListener('change', () => {
-          currentPage = 0;
-          applyLocalFiltersAndSort();
-        });
-      }
-
-      if (sortSelect) {
-        sortSelect.addEventListener('change', () => {
-          currentPage = 0;
-          applyLocalFiltersAndSort();
-        });
-      }
-
-      const pageJump = document.getElementById('page-jump-input');
-      if (pageJump) {
-        pageJump.addEventListener('change', jumpToPageFromInput);
-        pageJump.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            jumpToPageFromInput();
-          }
-        });
-      }
-
-      // Delegación para botones generados dinámicamente (evita onclick con strings).
-      document.addEventListener('click', (e) => {
-        const copyBtn = e.target.closest('[data-copy-store]');
-        if (copyBtn) {
-          copyStoreSublist(copyBtn.dataset.copyStore);
-          return;
-        }
-        const tableBtn = e.target.closest('[data-detected-table]');
-        if (tableBtn) {
-          selectDetectedTable(tableBtn.dataset.detectedTable);
-        }
-      });
-
-      // Cerrar modales con clic en el fondo (Escape y foco atrapado se manejan abajo).
-      MODAL_IDS.forEach(id => {
-        const modal = document.getElementById(id);
-        if (!modal) return;
-        modal.addEventListener('mousedown', (e) => {
-          if (e.target === modal) closeModalById(id);
-        });
-      });
-
-      document.addEventListener('keydown', (e) => {
-        const openModalEl = getOpenModal();
-        if (!openModalEl) return;
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          closeModalById(openModalEl.id);
-          return;
-        }
-        if (e.key === 'Tab') {
-          const focusables = getFocusable(openModalEl);
-          if (focusables.length === 0) {
-            e.preventDefault();
-            return;
-          }
-          const first = focusables[0];
-          const last = focusables[focusables.length - 1];
-          if (e.shiftKey && (document.activeElement === first || !openModalEl.contains(document.activeElement))) {
-            e.preventDefault();
-            last.focus();
-          } else if (!e.shiftKey && (document.activeElement === last || !openModalEl.contains(document.activeElement))) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      });
+    function buildSearchParams(q) {
+      const tokens = tokenizeQuery(q);
+      if (tokens.length === 0) return [];
+      if (tokens.length === 1) return [`or=(${orClauseForToken(tokens[0]).slice(3, -1)})`];
+      return [`and=(${tokens.map(t => orClauseForToken(t)).join(',')})`];
     }
 
-    function saveCartToLocal() {
-      try {
-        const serialized = cart.map(item => ({
-          id: item.product.id,
-          qty: item.qty,
-          product: item.product
-        }));
-        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serialized));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage:', e);
+    function buildFilterParams(filters) {
+      const params = ['select=*'];
+      if (filters.cat) params.push(`categoria_nombre=eq.${encodeURIComponent(filters.cat)}`);
+      if (filters.store) {
+        const col = STORE_COLUMNS.find(s => s.label === filters.store);
+        if (col) params.push(`${col.key}_final=not.is.null`);
       }
+      params.push(...buildSearchParams(filters.q));
+      return params;
     }
 
-    function loadCartFromLocal() {
-      try {
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          cart = parsed
-            .filter(item => item && item.product && item.qty > 0)
-            .map(item => ({ product: item.product, qty: Number(item.qty) || 1 }));
-          updateCartBadge();
-          renderCart();
-        }
-      } catch (e) {
-        console.warn('No se pudo leer el carrito guardado:', e);
+    async function fetchProducts({ q = '', cat = '', store = '', order = 'name.asc', offset = 0, limit = PAGE_SIZE }) {
+      const params = [...buildFilterParams({ q, cat, store }), `order=${order}`, `limit=${limit}`, `offset=${offset}`];
+      const res = await fetch(apiUrl(params), { headers: apiHeaders(true) });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const body = await res.text();
+          if (body) detail = body;
+        } catch (e) { /* sin detalle */ }
+        throw new Error(detail);
       }
-    }
-
-    function refreshCartPricesFromCatalog() {
-      if (cart.length === 0 || allProducts.length === 0) return;
-      const productMap = new Map(allProducts.map(p => [p.id, p]));
-      let updated = false;
-      cart.forEach(item => {
-        const fresh = productMap.get(item.product.id);
-        if (fresh) {
-          item.product = fresh;
-          updated = true;
-        }
-      });
-      if (updated) {
-        saveCartToLocal();
-        renderCart();
-      }
-    }
-
-    async function copyToClipboard(text) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-          return true;
-        }
-      } catch (e) {
-        // Seguimos con el fallback clásico.
-      }
-      try {
-        const temp = document.createElement('textarea');
-        temp.value = text;
-        temp.setAttribute('readonly', '');
-        temp.style.position = 'fixed';
-        temp.style.top = '-9999px';
-        document.body.appendChild(temp);
-        temp.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(temp);
-        return ok;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    async function exportCartCode() {
-      if (cart.length === 0) {
-        showToast('El changuito está vacío');
-        return;
-      }
-      const lines = cart.map(item => `${item.qty}x ${item.product.name}`);
-      const ok = await copyToClipboard(lines.join('\n'));
-      showToast(ok
-        ? 'Lista del changuito copiada (pegala en Importar en otro dispositivo)'
-        : 'No se pudo copiar la lista. Copiala manualmente.');
-    }
-
-    function populateStoreFilter() {
-      const storeSelect = document.getElementById('filter-store');
-      storeSelect.innerHTML = '<option value="">Todos los comercios (6)</option>' +
-        STORE_COLUMNS.map(s => `<option value="${s.label}">${s.label}</option>`).join('');
-    }
-
-    function initSupabase() {
-      try {
-        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        fetchAllCatalogFromServer();
-      } catch (err) {
-        showError('Error al inicializar cliente Supabase', err.message);
-      }
-    }
-
-    async function fetchAllCatalogFromServer() {
-      if (isDemoMode || !sbClient) return;
-
-      const refreshIcon = document.getElementById('refresh-icon');
-      const syncBar = document.getElementById('sync-progress-bar');
-      const syncText = document.getElementById('sync-status-text');
-      const syncPct = document.getElementById('sync-progress-pct');
-      const syncFill = document.getElementById('sync-progress-fill');
-
-      if (refreshIcon) refreshIcon.classList.add('animate-spin');
-      syncBar.classList.remove('hidden');
-      syncText.textContent = 'Actualizando catálogo de productos…';
-      syncPct.textContent = '0%';
-      syncFill.style.width = '5%';
-      document.getElementById('error-banner').classList.add('hidden');
-      document.getElementById('rls-diagnostic-box').classList.add('hidden');
-      setCatalogLoading(true);
-
-      try {
-        // 1. Obtener conteo total exacto
-        const { count, error: countErr } = await sbClient
-          .from(TABLE_NAME)
-          .select('id', { count: 'exact', head: true });
-
-        if (countErr) {
-          setConnectionStatus('error', 'Error de conexión');
-          showError(`Error consultando "${TABLE_NAME}"`, countErr.message);
-          syncBar.classList.add('hidden');
-          setCatalogLoading(false, { hidePagination: true, message: 'No se pudo cargar el catálogo. Revisá el aviso de arriba o intentá de nuevo.' });
-          return;
-        }
-
-        totalCount = count || 0;
-        if (totalCount === 0) {
-          setConnectionStatus('connected', 'En vivo (0 filas)');
-          document.getElementById('rls-diagnostic-box').classList.remove('hidden');
-          syncBar.classList.add('hidden');
-          allProducts = [];
-          setCatalogLoading(false);
-          applyLocalFiltersAndSort();
-          return;
-        }
-
-        // 2. Descargar en lotes paralelos de 1000 filas (máximo de PostgREST)
-        const BATCH_SIZE = 1000;
-        const totalBatches = Math.ceil(totalCount / BATCH_SIZE);
-        const CONCURRENCY = 5;
-        let loadedRows = [];
-        let completedBatches = 0;
-
-        for (let startBatch = 0; startBatch < totalBatches; startBatch += CONCURRENCY) {
-          const promises = [];
-          for (let b = startBatch; b < Math.min(startBatch + CONCURRENCY, totalBatches); b++) {
-            const from = b * BATCH_SIZE;
-            const to = from + BATCH_SIZE - 1;
-            promises.push(
-              sbClient
-                .from(TABLE_NAME)
-                .select('*')
-                .order('id', { ascending: true })
-                .range(from, to)
-            );
-          }
-
-          const results = await Promise.all(promises);
-          for (const res of results) {
-            if (res.error) throw res.error;
-            if (res.data && res.data.length > 0) {
-              for (let i = 0; i < res.data.length; i++) {
-                loadedRows.push(normalizeProduct(res.data[i]));
-              }
-            }
-            completedBatches++;
-          }
-
-          const pct = Math.min(100, Math.round((completedBatches / totalBatches) * 100));
-          syncText.textContent = `Actualizando catálogo: ${loadedRows.length.toLocaleString('es-AR')} / ${totalCount.toLocaleString('es-AR')} productos…`;
-          syncPct.textContent = `${pct}%`;
-          syncFill.style.width = `${pct}%`;
-        }
-
-        allProducts = loadedRows;
-        setConnectionStatus('connected', `En vivo (${allProducts.length.toLocaleString('es-AR')})`);
-        setCatalogLoading(false);
-        populateCategoryFilter();
-        updateGlobalKPIs();
-        renderGlobalAnalytics();
-        refreshCartPricesFromCatalog();
-        applyLocalFiltersAndSort();
-
-        syncText.textContent = `Catálogo actualizado (${allProducts.length.toLocaleString('es-AR')} productos)`;
-        setTimeout(() => syncBar.classList.add('hidden'), 1800);
-      } catch (err) {
-        setConnectionStatus('error', 'Error');
-        showError('Fallo al actualizar el catálogo', err.message || String(err));
-        syncBar.classList.add('hidden');
-        setCatalogLoading(false, { hidePagination: true, message: 'No se pudo cargar el catálogo. Revisá el aviso de arriba o intentá de nuevo.' });
-      } finally {
-        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-      }
+      const total = parseContentRange(res.headers.get('content-range'));
+      const rows = await res.json();
+      return { rows: rows.map(normalizeProduct), total: total === null ? rows.length : total };
     }
 
     function normalizeProduct(row) {
@@ -1184,150 +817,126 @@
       };
     }
 
-    function populateCategoryFilter() {
-      const catCounts = {};
-      allProducts.forEach(p => {
-        if (p.categoria_nombre) {
-          catCounts[p.categoria_nombre] = (catCounts[p.categoria_nombre] || 0) + 1;
-        }
-      });
-      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
-      const catSelect = document.getElementById('filter-category');
-      const currentVal = catSelect.value;
-      catSelect.innerHTML = `<option value="">Todas las categorías (${sortedCats.length})</option>` +
-        sortedCats.map(([cat, cnt]) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${cnt})</option>`).join('');
-      catSelect.value = currentVal;
-    }
-
-    function getLatestCatalogDate() {
-      let latest = '';
-      allProducts.forEach(p => {
-        const val = String(p.actualizado_at || '');
-        if (val && val > latest) latest = val;
-      });
-      if (!latest) return '';
-      const d = new Date(latest);
-      if (isNaN(d.getTime())) return '';
+    async function fetchMeta() {
       try {
-        return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+        const [countRes, dateRes] = await Promise.all([
+          fetch(apiUrl(['select=id', 'limit=1']), { headers: apiHeaders(true) }),
+          fetch(apiUrl(['select=actualizado_at', 'order=actualizado_at.desc', 'limit=1']), { headers: apiHeaders(false) })
+        ]);
+        if (!countRes.ok) throw new Error(`HTTP ${countRes.status}`);
+        const total = parseContentRange(countRes.headers.get('content-range')) || 0;
+        let latest = '';
+        if (dateRes.ok) {
+          const rows = await dateRes.json();
+          latest = rows[0] && rows[0].actualizado_at ? rows[0].actualizado_at : '';
+        }
+
+        const dateLabel = formatLongDate(latest);
+        document.getElementById('last-updated-label').textContent = dateLabel ? `Actualizado ${dateLabel}` : 'Datos en vivo';
+        document.getElementById('catalog-meta').textContent = total > 0
+          ? `${total.toLocaleString('es-AR')} productos · 6 supermercados${dateLabel ? ` · actualizado ${dateLabel}` : ''}`
+          : 'Sin productos publicados todavía';
+
+        if (total > 0) {
+          document.getElementById('rls-diagnostic-box').classList.add('hidden');
+          setConnectionStatus('connected', `En vivo (${total.toLocaleString('es-AR')})`);
+        } else {
+          setConnectionStatus('connected', 'En vivo (0 filas)');
+          document.getElementById('rls-diagnostic-box').classList.remove('hidden');
+        }
+      } catch (err) {
+        setConnectionStatus('error', 'Sin conexión');
+        document.getElementById('catalog-meta').textContent = 'No se pudo consultar el catálogo';
+      }
+    }
+
+    function readCategoryCache() {
+      try {
+        const raw = localStorage.getItem(CATEGORY_CACHE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.cats) || !parsed.ts) return [];
+        if (Date.now() - parsed.ts > CATEGORY_CACHE_TTL) return [];
+        return parsed.cats.filter(Boolean);
       } catch (e) {
-        return '';
+        return [];
       }
     }
 
-    function updateGlobalKPIs() {
-      document.getElementById('kpi-total-products').textContent = allProducts.length.toLocaleString('es-AR');
-      document.getElementById('kpi-total-db').textContent = 'Catálogo completo sincronizado';
+    function writeCategoryCache(cats) {
+      try {
+        localStorage.setItem(CATEGORY_CACHE_KEY, JSON.stringify({ ts: Date.now(), cats }));
+      } catch (e) { /* sin cache */ }
+    }
 
-      const winCounts = {};
-      const activeStores = new Set();
-      let gapSum = 0;
-      let comparableCount = 0;
-
-      allProducts.forEach(p => {
-        if (p.storeDetails.length >= 2) {
-          comparableCount++;
-          gapSum += p.brecha_porcentaje;
-          if (p.mejor_comercio) {
-            winCounts[p.mejor_comercio] = (winCounts[p.mejor_comercio] || 0) + 1;
-          }
+    async function loadCategories() {
+      const cached = readCategoryCache();
+      if (cached.length) {
+        populateCategoryFilter(cached);
+        return;
+      }
+      try {
+        const cats = [];
+        let last = null;
+        for (let i = 0; i < 50; i++) {
+          const params = ['select=categoria_nombre', 'order=categoria_nombre.asc', 'limit=1'];
+          if (last !== null) params.push(`categoria_nombre=gt.${encodeURIComponent(last)}`);
+          const res = await fetch(apiUrl(params), { headers: apiHeaders(false) });
+          if (!res.ok) break;
+          const rows = await res.json();
+          if (!rows.length) break;
+          const value = rows[0].categoria_nombre;
+          if (!value || value === last) break;
+          cats.push(value);
+          last = value;
         }
-        p.storeDetails.forEach(d => activeStores.add(d.store));
-      });
-
-      const rankedStores = Object.entries(winCounts).sort((a, b) => b[1] - a[1]);
-      if (rankedStores.length > 0) {
-        document.getElementById('kpi-top-store').textContent = rankedStores[0][0];
-        document.getElementById('kpi-top-store-sub').textContent = `Más barato en ${rankedStores[0][1].toLocaleString('es-AR')} productos comparables`;
-      } else {
-        document.getElementById('kpi-top-store').textContent = '—';
-      }
-
-      const avgGap = comparableCount > 0 ? Math.round(gapSum / comparableCount) : 0;
-      document.getElementById('kpi-avg-gap').textContent = `${avgGap.toLocaleString('es-AR')}%`;
-      document.getElementById('kpi-stores-count').textContent = activeStores.size || STORE_COLUMNS.length;
-
-      const latestDate = getLatestCatalogDate();
-      const updatedLabel = document.getElementById('last-updated-label');
-      if (updatedLabel) updatedLabel.textContent = latestDate ? `Actualizado ${latestDate}` : 'Datos en vivo';
-    }
-
-    function renderGlobalAnalytics() {
-      const winCounts = {};
-      let totalComparable = 0;
-
-      allProducts.forEach(p => {
-        if (p.storeDetails.length >= 2 && p.mejor_comercio) {
-          totalComparable++;
-          winCounts[p.mejor_comercio] = (winCounts[p.mejor_comercio] || 0) + 1;
+        if (cats.length) {
+          writeCategoryCache(cats);
+          populateCategoryFilter(cats);
         }
-      });
-
-      const ranked = Object.entries(winCounts).sort((a, b) => b[1] - a[1]);
-      const rankingEl = document.getElementById('store-ranking-list');
-
-      if (ranked.length === 0) {
-        rankingEl.innerHTML = '<p class="text-xs text-slate-400">Sin datos comparables suficientes.</p>';
-      } else {
-        const maxWins = ranked[0][1] || 1;
-        rankingEl.innerHTML = ranked.map(([store, wins], idx) => {
-          const sharePct = totalComparable > 0 ? Math.round((wins / totalComparable) * 100) : 0;
-          const barWidth = Math.round((wins / maxWins) * 100);
-          return `
-            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-white">${idx + 1}. ${escapeHtml(store)}</span>
-                <span class="font-mono text-emerald-400 font-bold tabular-nums">${wins.toLocaleString('es-AR')} victorias (${sharePct}%)</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full" style="width: ${barWidth}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // Anomalías de QA (>150% de brecha)
-      const anomalies = allProducts
-        .filter(p => p.storeDetails.length >= 2 && p.brecha_porcentaje > 150)
-        .sort((a, b) => b.brecha_porcentaje - a.brecha_porcentaje)
-        .slice(0, 50);
-
-      const qaEl = document.getElementById('qa-anomalies-list');
-      if (anomalies.length === 0) {
-        qaEl.innerHTML = '<p class="text-xs text-emerald-400">No se detectaron brechas extremas (>150%) en el catálogo.</p>';
-      } else {
-        qaEl.innerHTML = anomalies.map(p => {
-          const globalIdx = allProducts.findIndex(x => x.id === p.id);
-          const exactGap = Math.round(p.brecha_porcentaje).toLocaleString('es-AR');
-          const gapBadge = gapDisplayInfo(p.brecha_porcentaje);
-          return `
-            <button type="button" onclick="openProductModal(${globalIdx}, 'all')" class="w-full text-left p-3 rounded-xl bg-slate-950/70 hover:bg-slate-800/70 border border-rose-500/20 flex items-center justify-between gap-3 transition-colors">
-              <span class="min-w-0 block">
-                <span class="block text-xs font-semibold text-white line-clamp-2">${escapeHtml(p.name)}</span>
-                <span class="block text-xs text-slate-400 font-mono break-words tabular-nums" title="Brecha exacta: ${exactGap}%">EAN: ${escapeHtml(p.ean || '—')} · Mín: ${formatARS(p.min_precio)} (${escapeHtml(p.mejor_comercio)}) vs Máx: ${formatARS(p.max_precio)}</span>
-              </span>
-              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-bold shrink-0 tabular-nums" title="${gapBadge.title}">
-                ${p.brecha_porcentaje > 999 ? gapBadge.display : '+' + gapBadge.display}
-              </span>
-            </button>
-          `;
-        }).join('');
+      } catch (e) {
+        // Si falla, queda solo "Todas las categorías".
       }
     }
 
-    function gapDisplayInfo(gap) {
-      const n = Math.max(0, Math.round(Number(gap) || 0));
-      if (n > 999) {
-        return {
-          display: '>999%',
-          title: `Brecha estimada: ${n.toLocaleString('es-AR')}% (revisar datos)`
-        };
-      }
+    function populateCategoryFilter(cats) {
+      const catSelect = document.getElementById('filter-category');
+      if (!catSelect) return;
+      const currentVal = catSelect.value;
+      catSelect.innerHTML = '<option value="">Todas las categorías</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (cats.includes(currentVal)) catSelect.value = currentVal;
+    }
+
+    function populateStoreFilter() {
+      const storeSelect = document.getElementById('filter-store');
+      storeSelect.innerHTML = '<option value="">Todos los comercios (6)</option>' +
+        STORE_COLUMNS.map(s => `<option value="${s.label}">${s.label}</option>`).join('');
+    }
+
+    // ==========================================
+    // BÚSQUEDA, FILTROS Y PAGINACIÓN
+    // ==========================================
+    function readFilters() {
       return {
-        display: `${n.toLocaleString('es-AR')}%`,
-        title: `Diferencia entre el precio más barato y el más caro: ${n.toLocaleString('es-AR')}%`
+        q: (document.getElementById('search-input')?.value || '').trim(),
+        cat: document.getElementById('filter-category')?.value || '',
+        store: document.getElementById('filter-store')?.value || '',
+        sort: document.getElementById('sort-select')?.value || 'relevancia'
       };
+    }
+
+    function hasActiveFilters(filters) {
+      return !!(filters.q || filters.cat || filters.store);
+    }
+
+    function isWindowMode(filters) {
+      return !!filters.q || filters.sort === 'precio_asc' || filters.sort === 'precio_desc' || filters.sort === 'brecha_desc';
+    }
+
+    function serverOrderFor(sort) {
+      if (sort === 'reciente') return 'actualizado_at.desc,name.asc';
+      return 'name.asc';
     }
 
     function relevanceScore(p, qTokens) {
@@ -1343,7 +952,7 @@
       else if (nameWords.some(w => w.startsWith(qTokens[0]))) score += 60;
       else if (name.includes(fullQ)) score += 40;
 
-      qTokens.forEach((t, i) => {
+      qTokens.forEach((t) => {
         if (name.startsWith(t)) score += 25;
         else if (nameWords.some(w => w.startsWith(t))) score += 18;
         else if (name.includes(t)) score += 10;
@@ -1354,498 +963,577 @@
       return score;
     }
 
-    function applyLocalFiltersAndSort() {
-      const q = normalizeSearchText(document.getElementById('search-input').value);
-      const qTokens = q ? q.split(' ').filter(Boolean) : [];
-      const cat = document.getElementById('filter-category').value;
-      const store = document.getElementById('filter-store').value;
-      const sortBy = document.getElementById('sort-select').value;
+    function sortWindowRows(rows, filters) {
+      const tokens = tokenizeQuery(filters.q).map(normalizeSearchText).filter(Boolean);
+      const arr = rows.slice();
+      const priceOf = (p) => filters.store ? (p.comerciosObj[filters.store] || Infinity) : (p.min_precio || Infinity);
 
-      filteredProducts = allProducts.filter(p => {
-        if (cat && p.categoria_nombre !== cat) return false;
-        if (store && !p.comerciosObj[store]) return false;
-        if (qTokens.length > 0) {
-          const hay = normalizeSearchText(`${p.name} ${p.brand} ${p.ean} ${p.contenido}`);
-          if (!qTokens.every(t => hay.includes(t))) return false;
-        }
-        return true;
-      });
-
-      filteredProducts.sort((a, b) => {
-        if (sortBy === 'relevancia') {
-          const diff = relevanceScore(b, qTokens) - relevanceScore(a, qTokens);
+      if (filters.sort === 'precio_asc') {
+        arr.sort((a, b) => priceOf(a) - priceOf(b) || a.name.localeCompare(b.name, 'es'));
+      } else if (filters.sort === 'precio_desc') {
+        arr.sort((a, b) => {
+          const pa = filters.store ? (a.comerciosObj[filters.store] || 0) : (a.min_precio || 0);
+          const pb = filters.store ? (b.comerciosObj[filters.store] || 0) : (b.min_precio || 0);
+          return pb - pa || a.name.localeCompare(b.name, 'es');
+        });
+      } else if (filters.sort === 'brecha_desc') {
+        arr.sort((a, b) => b.brecha_porcentaje - a.brecha_porcentaje || b.storeDetails.length - a.storeDetails.length);
+      } else if (filters.sort === 'reciente') {
+        arr.sort((a, b) => String(b.actualizado_at || '').localeCompare(String(a.actualizado_at || '')) || a.name.localeCompare(b.name, 'es'));
+      } else {
+        arr.sort((a, b) => {
+          const diff = relevanceScore(b, tokens) - relevanceScore(a, tokens);
           if (diff !== 0) return diff;
           if (b.storeDetails.length !== a.storeDetails.length) return b.storeDetails.length - a.storeDetails.length;
-          return String(a.name).localeCompare(String(b.name), 'es');
-        }
-        if (sortBy === 'brecha_desc') {
-          if (b.brecha_porcentaje !== a.brecha_porcentaje) return b.brecha_porcentaje - a.brecha_porcentaje;
-          return b.storeDetails.length - a.storeDetails.length;
-        }
-        if (sortBy === 'precio_asc') {
-          const pa = store ? (a.comerciosObj[store] || Infinity) : (a.min_precio || Infinity);
-          const pb = store ? (b.comerciosObj[store] || Infinity) : (b.min_precio || Infinity);
-          return pa - pb;
-        }
-        if (sortBy === 'precio_desc') {
-          const pa = store ? (a.comerciosObj[store] || 0) : (a.min_precio || 0);
-          const pb = store ? (b.comerciosObj[store] || 0) : (b.min_precio || 0);
-          return pb - pa;
-        }
-        if (sortBy === 'reciente') {
-          const cmp = String(b.actualizado_at || '').localeCompare(String(a.actualizado_at || ''));
-          if (cmp !== 0) return cmp;
-          return String(a.name).localeCompare(String(b.name), 'es');
-        }
-        return 0;
-      });
-
-      updateFiltersUi();
-      renderProductsGrid();
+          return a.name.localeCompare(b.name, 'es');
+        });
+      }
+      return arr;
     }
 
-    function renderProductsGrid() {
+    function setLoading(isLoading) {
+      const skeleton = document.getElementById('products-loading');
       const grid = document.getElementById('products-grid');
-      document.getElementById('products-loading').classList.add('hidden');
-      setPaginationVisible(true);
+      if (!skeleton || !grid) return;
+      if (isLoading) {
+        if (pageItems.length === 0) {
+          skeleton.classList.remove('hidden');
+          grid.innerHTML = '';
+        }
+        grid.classList.toggle('opacity-40', pageItems.length > 0);
+        grid.setAttribute('aria-busy', 'true');
+        return;
+      }
+      skeleton.classList.add('hidden');
+      grid.classList.remove('opacity-40');
+      grid.removeAttribute('aria-busy');
+    }
 
+    function setPaginationVisible(show) {
+      const pagination = document.getElementById('pagination-container');
+      if (!pagination) return;
+      pagination.classList.toggle('hidden', !show);
+      pagination.classList.toggle('flex', show);
+    }
+
+    function setResultsHeadingVisible(show) {
+      const heading = document.getElementById('results-heading');
+      if (!heading) return;
+      heading.classList.toggle('hidden', !show);
+      heading.classList.toggle('flex', show);
+    }
+
+    function totalPages() {
+      const loaded = windowMode ? windowRows.length : totalResults;
+      return Math.max(1, Math.ceil(loaded / PAGE_SIZE));
+    }
+
+    function updatePagination() {
+      const loaded = windowMode ? windowRows.length : totalResults;
       const start = currentPage * PAGE_SIZE;
-      const end = Math.min(start + PAGE_SIZE, filteredProducts.length);
-      const pageItems = filteredProducts.slice(start, end);
-      const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+      const end = Math.min(start + PAGE_SIZE, loaded);
+      const pages = totalPages();
 
-      document.getElementById('pagination-info').textContent = filteredProducts.length === 0
+      const info = document.getElementById('pagination-info');
+      info.textContent = loaded === 0
         ? 'Mostrando 0 resultados'
-        : `Mostrando ${start + 1}–${end} de ${filteredProducts.length.toLocaleString('es-AR')} productos`;
-      document.getElementById('total-pages-label').textContent = totalPages.toLocaleString('es-AR');
+        : `Mostrando ${start + 1}–${end} de ${loaded.toLocaleString('es-AR')}` +
+          (windowMode && totalResults > loaded ? ` (de ${totalResults.toLocaleString('es-AR')} resultados)` : '');
+
+      document.getElementById('total-pages-label').textContent = pages.toLocaleString('es-AR');
       const jumpInput = document.getElementById('page-jump-input');
-      jumpInput.max = String(totalPages);
+      jumpInput.max = String(pages);
       jumpInput.value = String(currentPage + 1);
       document.getElementById('btn-prev').disabled = currentPage === 0;
       document.getElementById('btn-first').disabled = currentPage === 0;
-      document.getElementById('btn-next').disabled = end >= filteredProducts.length;
-      document.getElementById('btn-last').disabled = currentPage >= totalPages - 1;
+      document.getElementById('btn-next').disabled = end >= loaded;
+      document.getElementById('btn-last').disabled = currentPage >= pages - 1;
+    }
 
-      if (pageItems.length === 0) {
-        const hasFilters = document.getElementById('search-input').value.trim() ||
-          document.getElementById('filter-category').value ||
-          document.getElementById('filter-store').value ||
-          document.getElementById('sort-select').value !== 'relevancia';
-        grid.innerHTML = `
-          <div class="col-span-full py-12 px-4 text-center bg-slate-900/50 border border-slate-800 rounded-2xl">
-            <p class="text-sm text-slate-300">No se encontraron productos con los filtros actuales.</p>
-            ${hasFilters ? `
-              <button type="button" onclick="clearAllFilters()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
-                <i data-lucide="x" class="w-4 h-4"></i>
-                <span>Limpiar filtros</span>
-              </button>
-            ` : ''}
+    function productCardHtml(p, idx) {
+      const gapRound = Math.round(p.brecha_porcentaje || 0);
+      const gapBadge = gapDisplayInfo(gapRound);
+      const gapClass = gapRound > 999
+        ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+        : (gapRound >= 50
+          ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+          : 'bg-slate-800/80 text-slate-300 border-slate-700');
+      const stores = p.storeDetails || [];
+      const min = p.min_precio || 0;
+      const max = p.max_precio || 0;
+      const saving = max > min ? max - min : 0;
+      const updated = formatShortDate(p.actualizado_at);
+
+      const storeRows = stores.map((d, i) => {
+        const diff = min > 0 ? Math.round(((d.final - min) / min) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border ${i === 0 ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-slate-950/50 border-slate-800/60'}">
+            <span class="text-xs ${i === 0 ? 'text-emerald-300 font-semibold' : 'text-slate-300'} truncate">
+              ${escapeHtml(d.store)}${i === 0 ? ' · más barato' : ''}
+            </span>
+            <span class="flex items-center gap-1.5 shrink-0 text-xs tabular-nums">
+              ${d.discountPct > 0 ? `<span class="text-slate-400 line-through" title="Precio de lista">${formatARS(d.lista)}</span>` : ''}
+              <span class="font-semibold ${i === 0 ? 'text-emerald-300' : 'text-white'}">${formatARS(d.final)}</span>
+              ${d.discountPct > 0 ? `<span class="px-1 rounded bg-amber-500/15 text-amber-300 font-semibold">-${d.discountPct}%</span>` : ''}
+              ${i > 0 && diff > 0 ? `<span class="text-slate-400 w-11 text-right">+${diff}%</span>` : ''}
+            </span>
           </div>
         `;
+      }).join('');
+
+      return `
+        <article class="product-card bg-slate-900/80 hover:bg-slate-900 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-4 flex flex-col gap-3 transition-colors">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 truncate">${escapeHtml(p.brand || 'Sin marca')}</div>
+              <h3 class="mt-0.5 text-sm font-semibold text-white leading-snug">${escapeHtml(p.name)}</h3>
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 font-mono">
+                <span>EAN ${escapeHtml(p.ean || '—')}</span>
+                <span aria-hidden="true">·</span>
+                <span>${escapeHtml(p.contenido || '—')}</span>
+                ${p.categoria_nombre ? `<span class="font-sans px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">${escapeHtml(p.categoria_nombre)}</span>` : ''}
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 tabular-nums ${gapClass}" title="${gapBadge.title}">
+              Brecha ${gapBadge.display}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-2 py-2">
+              <div class="text-xs text-emerald-300/90">Mejor precio</div>
+              <div class="text-sm font-bold text-emerald-300 tabular-nums leading-tight">${formatARS(min)}</div>
+              <div class="text-xs text-emerald-200/70 truncate">${escapeHtml(p.mejor_comercio || '—')}</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2 py-2">
+              <div class="text-xs text-slate-400">Más caro</div>
+              <div class="text-sm font-bold text-white tabular-nums leading-tight">${formatARS(max)}</div>
+              <div class="text-xs text-slate-400">${stores.length} ${stores.length === 1 ? 'comercio' : 'comercios'}</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 px-2 py-2">
+              <div class="text-xs text-slate-400">Diferencia</div>
+              <div class="text-sm font-bold text-white tabular-nums leading-tight">${saving > 0 ? formatARS(saving) : '—'}</div>
+              <div class="text-xs text-slate-400">${gapRound > 0 ? gapBadge.display : 'igual'}</div>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-400 pb-0.5">
+              <span class="font-semibold uppercase tracking-wider">Precio por comercio</span>
+              <span>${stores.length} ${stores.length === 1 ? 'comercio' : 'comercios'}</span>
+            </div>
+            ${storeRows || '<p class="text-xs text-slate-400">Sin precios activos en los comercios.</p>'}
+          </div>
+
+          <div class="pt-2 mt-auto border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-400">${updated ? `Actualizado ${updated}` : ''}</span>
+            <button type="button" onclick="addToCart(${idx})" aria-label="Agregar ${escapeHtml(p.name)} al changuito" class="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-slate-800 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 text-xs font-semibold transition-colors">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+              <span>Agregar</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function initialStateHtml() {
+      return `
+        <div class="col-span-full py-12 px-5 text-center bg-slate-900/50 border border-slate-800 rounded-2xl">
+          <div class="mx-auto w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-emerald-400">
+            <i data-lucide="search" class="w-6 h-6"></i>
+          </div>
+          <h3 class="mt-4 text-base font-semibold text-white">Empezá buscando un producto</h3>
+          <p class="mt-1 text-sm text-slate-400 max-w-md mx-auto">Escribí el nombre, la marca o el código EAN. También podés elegir una categoría en los filtros.</p>
+          <p class="mt-3 text-xs text-slate-400">Tocá una búsqueda rápida de arriba para probar.</p>
+        </div>
+      `;
+    }
+
+    function emptyResultsHtml() {
+      const filters = readFilters();
+      const term = filters.q || filters.cat || filters.store || 'esa búsqueda';
+      return `
+        <div class="col-span-full py-12 px-4 text-center bg-slate-900/50 border border-slate-800 rounded-2xl">
+          <p class="text-sm text-slate-300">No encontramos productos para <strong class="text-white">${escapeHtml(term)}</strong>.</p>
+          <p class="mt-1 text-xs text-slate-400">Probá con menos palabras, revisá la ortografía o quitá filtros.</p>
+          <button type="button" onclick="clearAllFilters()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>Limpiar búsqueda y filtros</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderResults() {
+      const grid = document.getElementById('products-grid');
+      const countEl = document.getElementById('results-count');
+      const noteEl = document.getElementById('results-note');
+
+      setResultsHeadingVisible(true);
+      countEl.textContent = `${totalResults.toLocaleString('es-AR')} ${totalResults === 1 ? 'producto' : 'productos'}`;
+
+      const truncated = windowMode && totalResults > windowRows.length;
+      noteEl.textContent = truncated
+        ? `Mostrando los primeros ${windowRows.length.toLocaleString('es-AR')} de ${totalResults.toLocaleString('es-AR')} resultados. Afiná la búsqueda para ver el resto.`
+        : '';
+      noteEl.classList.toggle('hidden', !truncated);
+
+      if (pageItems.length === 0) {
+        grid.innerHTML = emptyResultsHtml();
+        setPaginationVisible(false);
         refreshIcons();
         return;
       }
 
-      grid.innerHTML = pageItems.map((p, localIdx) => {
-        const idx = start + localIdx;
-        const gapRound = Math.round(p.brecha_porcentaje || 0);
-        const gapBadge = gapDisplayInfo(gapRound);
-        const gapBadgeClass = gapRound > 999
-          ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
-          : (gapRound >= 50
-            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-            : 'bg-slate-800/80 text-slate-300 border-slate-700');
-        const storeCount = p.storeDetails.length;
-
-        return `
-          <article class="product-card relative bg-slate-900/80 hover:bg-slate-900 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors group">
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 truncate">${escapeHtml(p.brand || 'Sin marca')}</span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${gapBadgeClass} shrink-0 tabular-nums" title="${gapBadge.title}">
-                  Brecha ${gapBadge.display}
-                </span>
-              </div>
-              <h3 class="text-sm font-semibold text-white leading-snug line-clamp-2">
-                <button type="button" onclick="openProductModal(${idx}, 'filtered')" aria-label="Ver detalle de ${escapeHtml(p.name)}" class="product-open text-left font-semibold rounded focus-visible:outline-none after:absolute after:inset-0 after:content-[''] after:rounded-2xl group-hover:text-emerald-300 transition-colors">
-                  ${escapeHtml(p.name)}
-                </button>
-              </h3>
-              <div class="text-xs text-slate-400 font-mono truncate tabular-nums">
-                EAN: ${escapeHtml(p.ean || '—')} · ${escapeHtml(p.contenido || '—')}
-              </div>
-              ${p.categoria_nombre ? `<div class="inline-block px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-xs text-slate-400">${escapeHtml(p.categoria_nombre)}</div>` : ''}
-            </div>
-
-            <div class="relative z-10 pointer-events-none pt-3 border-t border-slate-800/80 flex items-end justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs text-slate-400 truncate">
-                  Mejor en <strong class="text-slate-200">${escapeHtml(p.mejor_comercio || '—')}</strong>
-                </div>
-                <div class="text-lg font-bold text-emerald-400 leading-tight tabular-nums">
-                  ${p.min_precio > 0 ? formatARS(p.min_precio) : '—'}
-                </div>
-                <div class="text-xs text-slate-400 tabular-nums" title="Precio máximo entre comercios y cantidad de comercios con precio activo">
-                  Máx: ${p.max_precio > 0 ? formatARS(p.max_precio) : '—'} · ${storeCount} ${storeCount === 1 ? 'comercio' : 'comercios'}
-                </div>
-              </div>
-
-              <button type="button" onclick="addToCart(${idx}, 'filtered')" aria-label="Agregar ${escapeHtml(p.name)} al changuito" title="Agregar al Changuito" class="pointer-events-auto relative z-20 w-11 h-11 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-slate-800 hover:bg-emerald-500 text-slate-300 hover:text-slate-950 transition-colors flex items-center justify-center">
-                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
-
+      grid.innerHTML = pageItems.map((p, i) => productCardHtml(p, i)).join('');
+      setPaginationVisible(true);
+      updatePagination();
       refreshIcons();
     }
 
-    function formatARS(val) {
-      const num = Number(val);
-      if (isNaN(num) || num <= 0) return '—';
-      return new Intl.NumberFormat('es-AR', {
-        style: 'currency',
-        currency: 'ARS',
-        maximumFractionDigits: 0
-      }).format(num);
+    function showInitialState() {
+      searchToken++;
+      windowRows = [];
+      pageItems = [];
+      totalResults = 0;
+      windowMode = false;
+      setLoading(false);
+      setResultsHeadingVisible(false);
+      document.getElementById('results-note').classList.add('hidden');
+      setPaginationVisible(false);
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = initialStateHtml();
+      refreshIcons();
     }
 
-    // ==========================================
-    // CHANGUITO COMPARADOR E IMPORTADOR DE LISTA
-    // ==========================================
-    function openImportModal() {
-      pendingImportMatches = [];
-      document.getElementById('import-preview-section').classList.add('hidden');
-      document.getElementById('import-results-list').innerHTML = '';
-      document.getElementById('confirm-import-btn').disabled = true;
-      openModal('import-modal', '#import-textarea');
+    function showEmptyMessage(message) {
+      setResultsHeadingVisible(false);
+      document.getElementById('results-note').classList.add('hidden');
+      setPaginationVisible(false);
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = `<div class="col-span-full py-10 px-4 text-center bg-slate-900/50 border border-slate-800 rounded-2xl"><p class="text-sm text-slate-300">${escapeHtml(message)}</p></div>`;
+      refreshIcons();
     }
 
-    function closeImportModal() {
-      closeModalById('import-modal');
-    }
-
-    function normalizeSearchText(str) {
-      return String(str || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function splitRawInputIntoLines(rawText) {
-      // Limpiar tabs/comillas de planilla y dividir por saltos de línea primero
-      const cleanedRaw = String(rawText || '').replace(/\t+/g, '\n').replace(/^["']|["']$/gm, '');
-      const baseLines = cleanedRaw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const result = [];
-
-      // Patrón que detecta fin de presentación/gramaje/unidad en listas pegadas en bloque continuo
-      const unitBoundaryRegex = /(\b(?:x\s*)?\d+(?:[.,]\d+)?\s*(?:grs?|g|kgs?|k|ml|cc|lts?|l|m|unid(?:ades)?|un|u|sobres?|saquitos?|panos?|paños?|rollos?|capsulas?|tabletas?)\.?(?:\s*(?:x\s*\d+\s*(?:un|u|sobres?)?\.?|\d+\s*u|s\/tacc|qsoft|fuyi|raid|knorr|alicante))?)(?=\s+[A-ZÁÉÍÓÚÑ0-9])/gi;
-
-      baseLines.forEach(line => {
-        if (line.length > 90) {
-          // Intentar primero calce directo contra nombres exactos del catálogo ordenados de mayor a menor longitud
-          let remaining = line;
-          const exactExtracted = [];
-          const sortedCatalogNames = allProducts
-            .map(p => ({ name: (p.name || '').trim(), norm: normalizeSearchText(p.name) }))
-            .filter(x => x.name.length >= 10)
-            .sort((a, b) => b.name.length - a.name.length);
-
-          // Búsqueda rápida por substring exacto (case-insensitive)
-          const remainingLower = remaining.toLowerCase();
-          const foundSpans = [];
-          for (let i = 0; i < sortedCatalogNames.length; i++) {
-            const target = sortedCatalogNames[i].name;
-            const targetLower = target.toLowerCase();
-            let pos = remainingLower.indexOf(targetLower);
-            while (pos !== -1) {
-              const end = pos + target.length;
-              const overlaps = foundSpans.some(s => !(end <= s.start || pos >= s.end));
-              if (!overlaps) {
-                foundSpans.push({ start: pos, end, text: remaining.slice(pos, end) });
-              }
-              pos = remainingLower.indexOf(targetLower, end);
-            }
-          }
-
-          if (foundSpans.length >= 3) {
-            foundSpans.sort((a, b) => a.start - b.start);
-            let cursor = 0;
-            foundSpans.forEach(span => {
-              const between = remaining.slice(cursor, span.start).trim();
-              if (between.length > 4) {
-                between.replace(unitBoundaryRegex, '$1\n').split(/\n/).map(s => s.trim()).filter(Boolean).forEach(p => exactExtracted.push(p));
-              }
-              exactExtracted.push(span.text.trim());
-              cursor = span.end;
-            });
-            const tail = remaining.slice(cursor).trim();
-            if (tail.length > 4) {
-              tail.replace(unitBoundaryRegex, '$1\n').split(/\n/).map(s => s.trim()).filter(Boolean).forEach(p => exactExtracted.push(p));
-            }
-            exactExtracted.forEach(item => result.push(item));
-          } else {
-            const segmented = line.replace(unitBoundaryRegex, '$1\n');
-            segmented.split(/\n/).map(s => s.trim()).filter(Boolean).forEach(part => result.push(part));
-          }
-        } else {
-          result.push(line);
+    function applyDemoFilters(filters) {
+      const tokens = tokenizeQuery(filters.q).map(normalizeSearchText).filter(Boolean);
+      const rows = demoProducts.filter(p => {
+        if (filters.cat && p.categoria_nombre !== filters.cat) return false;
+        if (filters.store && !p.comerciosObj[filters.store]) return false;
+        if (tokens.length) {
+          const hay = normalizeSearchText(`${p.name} ${p.brand} ${p.ean} ${p.contenido}`);
+          if (!tokens.every(t => hay.includes(t))) return false;
         }
+        return true;
       });
-
-      return result;
+      windowMode = true;
+      windowRows = sortWindowRows(rows, filters);
+      totalResults = windowRows.length;
+      currentPage = 0;
+      pageItems = windowRows.slice(0, PAGE_SIZE);
+      setLoading(false);
+      renderResults();
     }
 
-    function parseLineQtyAndQuery(rawLine) {
-      let line = rawLine.replace(/^[-*•\d.)]+\s+/, '').trim();
-      let qty = 1;
+    async function loadResults({ resetPage = true, scroll = false } = {}) {
+      const filters = readFilters();
+      if (resetPage) currentPage = 0;
+      updateFiltersUi();
 
-      const prefixMatch = line.match(/^(\d+)\s*(?:x|un|u|unid(?:ades)?)?\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ].+)$/i);
-      if (prefixMatch && Number(prefixMatch[1]) > 0 && Number(prefixMatch[1]) <= 50) {
-        qty = Number(prefixMatch[1]);
-        line = prefixMatch[2].trim();
-      } else {
-        const suffixMatch = line.match(/^(.+?)\s*(?:x\s*(\d{1,2})|\((\d{1,2})\))$/i);
-        if (suffixMatch) {
-          const parsedQty = Number(suffixMatch[2] || suffixMatch[3]);
-          if (parsedQty > 0 && parsedQty <= 50) {
-            qty = parsedQty;
-            line = suffixMatch[1].trim();
-          }
-        }
-      }
-      return { qty, query: line };
-    }
-
-    function findBestCandidatesForQuery(query) {
-      const cleanQuery = normalizeSearchText(query);
-      if (!cleanQuery) return { candidates: [], confidence: 'none' };
-
-      // 0. Prioridad absoluta: coincidencia exacta o por inclusión directa del nombre en BD
-      const exactMatches = allProducts.filter(p => {
-        const pNorm = normalizeSearchText(p.name);
-        return pNorm === cleanQuery || (cleanQuery.length >= 12 && pNorm.includes(cleanQuery));
-      });
-      if (exactMatches.length > 0) {
-        exactMatches.sort((a, b) => a.name.length - b.name.length);
-        return { candidates: exactMatches.slice(0, 6), confidence: 'high' };
-      }
-
-      // 1. Si es código EAN numérico directo
-      const digitsOnly = query.replace(/\D/g, '');
-      if (digitsOnly.length >= 8 && digitsOnly.length <= 14) {
-        const exactEan = allProducts.filter(p => String(p.ean).includes(digitsOnly));
-        if (exactEan.length > 0) return { candidates: exactEan.slice(0, 5), confidence: 'high' };
-      }
-
-      // 2. Búsqueda tokenizada: primero exigimos el sustantivo principal para no sugerir otro producto
-      const expandedQuery = cleanQuery.replace(/(\d+)([a-z]+)/g, '$1 $2').replace(/([a-z]+)(\d+)/g, '$1 $2');
-      const stopWords = new Set(['de', 'del', 'la', 'el', 'en', 'con', 'sin', 'para', 'por', 'x', 'un', 'u', 'gr', 'grs', 'g', 'cc', 'ml', 'lt', 'lts', 'l']);
-      const tokens = expandedQuery
-        .split(' ')
-        .filter(t => (t.length >= 2 && !stopWords.has(t)) || /^\d+$/.test(t));
-
-      if (tokens.length === 0) return { candidates: [], confidence: 'none' };
-
-      const alphaTokens = tokens.filter(t => !/^\d+$/.test(t));
-      const numericTokens = tokens.filter(t => /^\d+$/.test(t));
-      const headToken = alphaTokens[0] || null;
-
-      const scoreProducts = (requireHead) => {
-        const scored = [];
-        for (let i = 0; i < allProducts.length; i++) {
-          const p = allProducts[i];
-          const hayRaw = normalizeSearchText(`${p.name} ${p.brand} ${p.contenido}`);
-          const hay = hayRaw.replace(/(\d+)([a-z]+)/g, '$1 $2').replace(/([a-z]+)(\d+)/g, '$1 $2');
-          if (requireHead && headToken && !hay.includes(headToken)) continue;
-
-          let score = 0;
-          let matchedAlpha = 0;
-          let matchedNumeric = 0;
-          for (let t = 0; t < tokens.length; t++) {
-            const tok = tokens[t];
-            if (!hay.includes(tok)) continue;
-            if (/^\d+$/.test(tok)) {
-              matchedNumeric++;
-              score += 5;
-            } else {
-              matchedAlpha++;
-              score += tok === headToken ? 12 : (tok.length >= 4 ? 7 : 5);
-            }
-          }
-          if (matchedAlpha === 0 && matchedNumeric === 0) continue;
-
-          const allAlpha = matchedAlpha === alphaTokens.length;
-          const allNumeric = matchedNumeric === numericTokens.length;
-          if (allAlpha) score += 12;
-          if (allAlpha && allNumeric) score += 10;
-          if (p.storeDetails.length > 0) score += 2;
-          score -= Math.max(0, (hay.length - expandedQuery.length) * 0.02);
-          scored.push({ product: p, score, allAlpha, allNumeric });
-        }
-        scored.sort((a, b) => b.score - a.score || a.product.name.length - b.product.name.length);
-        return scored;
-      };
-
-      let scored = scoreProducts(true);
-      if (scored.length === 0) scored = scoreProducts(false);
-      if (scored.length === 0) return { candidates: [], confidence: 'none' };
-
-      const best = scored[0];
-      const confidence = best.allAlpha && best.allNumeric ? 'high' : 'review';
-      return { candidates: scored.slice(0, 6).map(x => x.product), confidence };
-    }
-
-    function previewImportList() {
-      const rawText = document.getElementById('import-textarea').value;
-      const lines = splitRawInputIntoLines(rawText);
-
-      if (lines.length === 0) {
-        showToast('Pegá al menos una línea para importar');
+      if (isDemoMode) {
+        applyDemoFilters(filters);
+        if (scroll) scrollToProductsTop();
         return;
       }
 
-      pendingImportMatches = lines.map((rawLine, idx) => {
-        const { qty, query } = parseLineQtyAndQuery(rawLine);
-        const { candidates, confidence } = findBestCandidatesForQuery(query);
-        const effectiveConfidence = candidates.length === 0 ? 'none' : confidence;
-        return {
-          idx,
-          rawLine,
-          qty,
-          query,
-          candidates,
-          confidence: effectiveConfidence,
-          selectedProductId: effectiveConfidence === 'high' ? candidates[0].id : null
-        };
-      });
+      if (!hasActiveFilters(filters)) {
+        showInitialState();
+        return;
+      }
 
-      renderImportPreview();
-    }
+      const token = ++searchToken;
+      setLoading(true);
 
-    function selectImportCandidate(rowIdx, productId) {
-      const item = pendingImportMatches[rowIdx];
-      if (!item) return;
-      item.selectedProductId = productId ? Number(productId) : null;
-      updateImportRowBadge(rowIdx);
-      updateImportConfirmButton();
-    }
+      try {
+        let rows;
+        let total;
 
-    function updateImportRowBadge(rowIdx) {
-      const m = pendingImportMatches[rowIdx];
-      const badge = document.getElementById(`import-badge-${rowIdx}`);
-      if (!m || !badge) return;
-      if (m.selectedProductId === null) {
-        if (m.confidence === 'high') {
-          badge.textContent = 'Omitido';
-          badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-slate-800 text-slate-300 border-slate-700';
+        if (isWindowMode(filters)) {
+          const payload = await fetchProducts({
+            q: filters.q,
+            cat: filters.cat,
+            store: filters.store,
+            order: serverOrderFor(filters.sort),
+            offset: 0,
+            limit: WINDOW_LIMIT
+          });
+          if (token !== searchToken) return;
+          rows = sortWindowRows(payload.rows, filters);
+          total = payload.total;
+          windowMode = true;
         } else {
-          badge.textContent = 'Revisar';
-          badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-amber-500/10 text-amber-300 border-amber-500/30';
+          const payload = await fetchProducts({
+            q: filters.q,
+            cat: filters.cat,
+            store: filters.store,
+            order: serverOrderFor(filters.sort),
+            offset: currentPage * PAGE_SIZE,
+            limit: PAGE_SIZE
+          });
+          if (token !== searchToken) return;
+          rows = payload.rows;
+          total = payload.total;
+          windowMode = false;
         }
-      } else if (m.confidence === 'high') {
-        badge.textContent = 'Auto';
-        badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
-      } else {
-        badge.textContent = 'Elegido';
-        badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-sky-500/10 text-sky-300 border-sky-500/30';
+
+        windowRows = rows;
+        totalResults = total;
+        pageItems = windowMode
+          ? rows.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE)
+          : rows;
+
+        setLoading(false);
+        renderResults();
+        if (scroll) scrollToProductsTop();
+      } catch (err) {
+        if (token !== searchToken) return;
+        setLoading(false);
+        setConnectionStatus('error', 'Sin conexión');
+        showError(`No se pudo consultar "${TABLE_NAME}"`, err.message || String(err));
+        showEmptyMessage('No pudimos traer resultados. Revisá la conexión o intentá de nuevo.');
       }
     }
 
-    function updateImportConfirmButton() {
-      const validCount = pendingImportMatches.filter(m => m.selectedProductId !== null).length;
-      const btn = document.getElementById('confirm-import-btn');
-      btn.disabled = validCount === 0;
-      btn.querySelector('span').textContent = validCount === 0
-        ? 'Elegí productos para agregar'
-        : `Agregar ${validCount} ${validCount === 1 ? 'producto' : 'productos'} al Changuito`;
+    function scrollToProductsTop() {
+      const target = document.getElementById('results-heading');
+      if (!target) return;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const y = target.getBoundingClientRect().top + window.scrollY - 84;
+      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
     }
 
-    function renderImportPreview() {
-      const section = document.getElementById('import-preview-section');
-      const listEl = document.getElementById('import-results-list');
-      const summaryEl = document.getElementById('import-summary-label');
+    function goToPage(pageNumber) {
+      const target = Math.min(Math.max(1, Number(pageNumber) || 1), totalPages());
+      const input = document.getElementById('page-jump-input');
+      if (input) input.value = String(target);
+      if (target === currentPage + 1) return;
+      currentPage = target - 1;
 
-      const matchedCount = pendingImportMatches.filter(m => m.candidates.length > 0).length;
-      const reviewCount = pendingImportMatches.filter(m => m.candidates.length > 0 && m.confidence !== 'high').length;
-      const notFoundCount = pendingImportMatches.length - matchedCount;
-      summaryEl.textContent = `${matchedCount} de ${pendingImportMatches.length} líneas con coincidencias` +
-        (reviewCount > 0 ? ` · ${reviewCount} para revisar` : '') +
-        (notFoundCount > 0 ? ` · ${notFoundCount} sin coincidencia` : '');
+      if (windowMode || isDemoMode) {
+        pageItems = windowRows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+        renderResults();
+        scrollToProductsTop();
+      } else {
+        loadResults({ resetPage: false, scroll: true });
+      }
+    }
 
-      listEl.innerHTML = pendingImportMatches.map((m, idx) => {
-        if (m.candidates.length === 0) {
-          return `
-            <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <span class="text-rose-300 font-medium">Sin coincidencia segura:</span>
-                <span class="text-slate-300 font-mono ml-1 break-all">${escapeHtml(m.rawLine)}</span>
-              </div>
-              <span class="px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-rose-500/10 text-rose-300 border-rose-500/30">No encontrado</span>
-            </div>
-          `;
+    function changePage(delta) {
+      goToPage(currentPage + 1 + delta);
+    }
+
+    function goToLastPage() {
+      goToPage(totalPages());
+    }
+
+    function jumpToPageFromInput() {
+      const input = document.getElementById('page-jump-input');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) {
+        input.value = String(currentPage + 1);
+        return;
+      }
+      goToPage(val);
+    }
+
+    // ==========================================
+    // FILTROS ACTIVOS
+    // ==========================================
+    function updateSearchClear() {
+      const input = document.getElementById('search-input');
+      const clear = document.getElementById('search-clear');
+      if (!input || !clear) return;
+      clear.classList.toggle('hidden', input.value.length === 0);
+      clear.classList.toggle('flex', input.value.length > 0);
+    }
+
+    function updateFiltersUi() {
+      const filters = readFilters();
+      updateSearchClear();
+
+      const countBadge = document.getElementById('filters-active-count');
+      const activeCount = [filters.cat, filters.store, filters.sort !== 'relevancia' ? filters.sort : ''].filter(Boolean).length;
+      if (countBadge) {
+        countBadge.textContent = String(activeCount);
+        countBadge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+      }
+
+      const container = document.getElementById('active-filters');
+      if (!container) return;
+      const chips = [];
+      const chip = (label, type) => `
+        <button type="button" onclick="clearFilter('${type}')" aria-label="Quitar filtro ${escapeHtml(label)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition-colors">
+          <span>${escapeHtml(label)}</span>
+          <span aria-hidden="true" class="text-slate-400">×</span>
+        </button>`;
+      if (filters.q) chips.push(chip(`Búsqueda: "${filters.q}"`, 'search'));
+      if (filters.cat) chips.push(chip(`Categoría: ${filters.cat}`, 'category'));
+      if (filters.store) chips.push(chip(`Comercio: ${filters.store}`, 'store'));
+      if (filters.sort !== 'relevancia') {
+        const sortLabel = document.getElementById('sort-select')?.selectedOptions?.[0]?.textContent?.trim() || 'Orden';
+        chips.push(chip(`Orden: ${sortLabel}`, 'sort'));
+      }
+      if (chips.length === 0) {
+        container.classList.add('hidden');
+        container.classList.remove('flex');
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = chips.join('') + `
+        <button type="button" onclick="clearAllFilters()" class="px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 transition-colors">
+          Limpiar filtros
+        </button>`;
+      container.classList.remove('hidden');
+      container.classList.add('flex');
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      loadResults({ resetPage: true });
+      document.getElementById('search-input').focus();
+    }
+
+    function clearFilter(type) {
+      if (type === 'search') document.getElementById('search-input').value = '';
+      if (type === 'category') document.getElementById('filter-category').value = '';
+      if (type === 'store') document.getElementById('filter-store').value = '';
+      if (type === 'sort') document.getElementById('sort-select').value = 'relevancia';
+      loadResults({ resetPage: true });
+    }
+
+    function clearAllFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-category').value = '';
+      document.getElementById('filter-store').value = '';
+      document.getElementById('sort-select').value = 'relevancia';
+      loadResults({ resetPage: true });
+      document.getElementById('search-input').focus();
+    }
+
+    function searchFor(term) {
+      const input = document.getElementById('search-input');
+      input.value = term;
+      loadResults({ resetPage: true, scroll: true });
+    }
+
+    function renderHeroChips() {
+      const container = document.getElementById('hero-chips');
+      if (!container) return;
+      container.innerHTML = QUICK_SEARCHES.map(term => `
+        <button type="button" onclick="searchFor('${term}')" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 hover:text-white transition-colors">
+          ${term}
+        </button>
+      `).join('');
+    }
+
+    // ==========================================
+    // CHANGUITO
+    // ==========================================
+    function saveCartToLocal() {
+      try {
+        const serialized = cart.map(item => ({
+          id: item.product.id,
+          qty: item.qty,
+          product: item.product
+        }));
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(serialized));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function loadCartFromLocal() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          cart = parsed
+            .filter(item => item && item.product && item.qty > 0)
+            .map(item => ({ product: item.product, qty: Number(item.qty) || 1 }));
+          updateCartBadge();
+          renderCart();
         }
-
-        const badgeText = m.confidence === 'high' ? 'Auto' : 'Revisar';
-        const badgeClass = m.confidence === 'high'
-          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-          : 'bg-amber-500/10 text-amber-300 border-amber-500/30';
-        return `
-          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
-            <div class="flex items-start justify-between gap-2 text-xs text-slate-400">
-              <span class="min-w-0">Buscado: <strong class="text-slate-200">${escapeHtml(m.query)}</strong></span>
-              <span class="flex items-center gap-1.5 shrink-0">
-                <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold">Cant: ${m.qty}</span>
-                <span id="import-badge-${idx}" class="px-2 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}">${badgeText}</span>
-              </span>
-            </div>
-            <label for="import-select-${idx}" class="sr-only">Elegí una coincidencia para ${escapeHtml(m.query)}</label>
-            <select id="import-select-${idx}" onchange="selectImportCandidate(${idx}, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-emerald-500">
-              <option value="" ${m.selectedProductId === null ? 'selected' : ''}>-- Omitir este ítem --</option>
-              ${m.candidates.map(c => `
-                <option value="${c.id}" ${c.id === m.selectedProductId ? 'selected' : ''}>
-                  ${escapeHtml(c.name)} (${escapeHtml(c.brand)}) — Mejor: ${formatARS(c.min_precio)}
-                </option>
-              `).join('')}
-            </select>
-          </div>
-        `;
-      }).join('');
-
-      section.classList.remove('hidden');
-      updateImportConfirmButton();
+      } catch (e) {
+        console.warn('No se pudo leer el carrito guardado:', e);
+      }
     }
 
-    function confirmImportToCart() {
-      let addedCount = 0;
-      pendingImportMatches.forEach(m => {
-        if (!m.selectedProductId) return;
-        const product = allProducts.find(p => p.id === m.selectedProductId);
-        if (!product) return;
-
-        const existing = cart.find(item => item.product.id === product.id);
-        if (existing) {
-          existing.qty += m.qty;
-        } else {
-          cart.push({ product, qty: m.qty });
+    async function refreshCartPrices() {
+      if (cart.length === 0) return;
+      const ids = [...new Set(cart.map(item => Number(item.product.id)).filter(n => Number.isFinite(n) && n > 0))];
+      if (ids.length === 0) return;
+      try {
+        const res = await fetch(apiUrl(['select=*', `id=in.(${ids.join(',')})`]), { headers: apiHeaders(false) });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const freshById = new Map(rows.map(row => [row.id, normalizeProduct(row)]));
+        let changed = false;
+        cart.forEach(item => {
+          const fresh = freshById.get(item.product.id);
+          if (fresh) {
+            item.product = fresh;
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveCartToLocal();
+          renderCart();
         }
-        addedCount++;
-      });
-
-      updateCartBadge();
-      saveCartToLocal();
-      renderCart();
-      closeImportModal();
-      showToast(`Se importaron ${addedCount} ${addedCount === 1 ? 'producto' : 'productos'} al Changuito`);
+      } catch (e) {
+        // Si falla, se mantienen los precios guardados.
+      }
     }
 
-    function addToCart(idx, source = 'filtered') {
-      const list = source === 'all' ? allProducts : filteredProducts;
-      const product = list[idx];
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // Seguimos con el fallback clásico.
+      }
+      try {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.top = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function exportCartCode() {
+      if (cart.length === 0) {
+        showToast('El changuito está vacío');
+        return;
+      }
+      const lines = cart.map(item => `${item.qty}x ${item.product.name}`);
+      const ok = await copyToClipboard(lines.join('\n'));
+      showToast(ok
+        ? 'Lista del changuito copiada (pegala en Importar en otro dispositivo)'
+        : 'No se pudo copiar la lista. Copiala manualmente.');
+    }
+
+    function addToCart(idx) {
+      const product = pageItems[idx];
       if (!product) return;
 
       const existing = cart.find(item => item.product.id === product.id);
@@ -1897,8 +1585,8 @@
       if (cart.length === 0) {
         itemsEl.innerHTML = `
           <div class="py-10 px-4 text-center border border-dashed border-slate-800 rounded-xl space-y-4">
-            <p class="text-xs text-slate-400">Tu changuito está vacío. Buscá productos y agregalos con el ícono de carrito para comparar precios.</p>
-            <button type="button" onclick="switchTab('explorer')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
+            <p class="text-xs text-slate-400">Tu changuito está vacío. Buscá productos y agregalos con el botón «Agregar» para comparar precios.</p>
+            <button type="button" onclick="switchTab('explorer'); document.getElementById('search-input').focus();" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors">
               <i data-lucide="search" class="w-4 h-4"></i>
               <span>Buscar productos</span>
             </button>
@@ -2071,73 +1759,380 @@
     }
 
     // ==========================================
-    // MODALES, TABS Y UTILIDADES
+    // IMPORTADOR DE LISTAS
     // ==========================================
-    function openProductModal(idx, source = 'filtered') {
-      const list = source === 'all' ? allProducts : filteredProducts;
-      const p = list[idx];
-      if (!p) return;
+    function openImportModal() {
+      pendingImportMatches = [];
+      document.getElementById('import-preview-section').classList.add('hidden');
+      document.getElementById('import-results-list').innerHTML = '';
+      document.getElementById('confirm-import-btn').disabled = true;
+      setImportSearching(false);
+      openModal('import-modal', '#import-textarea');
+    }
 
-      document.getElementById('modal-brand').textContent = p.brand || 'Sin marca';
-      document.getElementById('modal-title').textContent = p.name || 'Producto';
-      document.getElementById('modal-meta').textContent = `EAN: ${p.ean || '—'} · Contenido: ${p.contenido || '—'}${p.categoria_nombre ? ` · ${p.categoria_nombre}` : ''}`;
+    function closeImportModal() {
+      closeModalById('import-modal');
+    }
 
-      const gapRound = Math.round(p.brecha_porcentaje || 0);
-      const gapBadge = gapDisplayInfo(gapRound);
-      const gapEl = document.getElementById('modal-gap-badge');
-      gapEl.textContent = `Brecha: ${gapBadge.display}`;
-      gapEl.title = gapBadge.title;
-      gapEl.className = 'px-2 py-0.5 rounded-full border font-medium tabular-nums ' + (
-        gapRound > 999
-          ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
-          : (gapRound >= 50
-            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-            : 'bg-slate-800 text-slate-300 border-slate-700')
-      );
+    function setImportSearching(searching, done = 0, total = 0) {
+      importSearching = searching;
+      const btn = document.querySelector('[data-import-search]');
+      const label = document.getElementById('import-progress-label');
+      if (btn) {
+        btn.disabled = searching;
+        btn.classList.toggle('opacity-60', searching);
+      }
+      if (label) {
+        label.classList.toggle('hidden', !searching);
+        label.textContent = searching ? `Buscando coincidencias… ${done}/${total}` : '';
+      }
+    }
 
-      const details = p.storeDetails || [];
-      const minPrice = details.length > 0 ? details[0].final : 0;
-      const listEl = document.getElementById('modal-stores-list');
+    function splitRawInputIntoLines(rawText) {
+      const cleanedRaw = String(rawText || '').replace(/\t+/g, '\n').replace(/^["']|["']$/gm, '');
+      const baseLines = cleanedRaw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const result = [];
 
-      if (details.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400">No hay desglose de precios por comercio disponible.</p>';
+      // Detecta fin de presentación/gramaje/unidad en listas pegadas en bloque continuo.
+      const unitBoundaryRegex = /(\b(?:x\s*)?\d+(?:[.,]\d+)?\s*(?:grs?|g|kgs?|k|ml|cc|lts?|l|m|unid(?:ades)?|un|u|sobres?|saquitos?|panos?|paños?|rollos?|capsulas?|tabletas?)\.?(?:\s*(?:x\s*\d+\s*(?:un|u|sobres?)?\.?|\d+\s*u|s\/tacc|qsoft|fuyi|raid|knorr|alicante))?)(?=\s+[A-ZÁÉÍÓÚÑ0-9])/gi;
+
+      baseLines.forEach(line => {
+        if (line.length > 90) {
+          line.replace(unitBoundaryRegex, '$1\n')
+            .split(/\n/)
+            .map(s => s.trim())
+            .filter(Boolean)
+            .forEach(part => result.push(part));
+        } else {
+          result.push(line);
+        }
+      });
+
+      return result;
+    }
+
+    function parseLineQtyAndQuery(rawLine) {
+      let line = rawLine.replace(/^[-*•\d.)]+\s+/, '').trim();
+      let qty = 1;
+
+      const prefixMatch = line.match(/^(\d+)\s*(?:x|un|u|unid(?:ades)?)?\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ].+)$/i);
+      if (prefixMatch && Number(prefixMatch[1]) > 0 && Number(prefixMatch[1]) <= 50) {
+        qty = Number(prefixMatch[1]);
+        line = prefixMatch[2].trim();
       } else {
-        listEl.innerHTML = details.map((item, i) => {
-          const diffPct = minPrice > 0 ? Math.round(((item.final - minPrice) / minPrice) * 100) : 0;
-          return `
-            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl ${i === 0 ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-slate-950/70 border border-slate-800'}">
-              <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <span class="text-xs font-semibold text-white">${escapeHtml(item.store)}</span>
-                ${i === 0 ? '<span class="px-1.5 py-0.5 text-xs font-bold rounded bg-emerald-500 text-slate-950">MÁS BARATO</span>' : ''}
-                ${item.discountPct > 0 ? `<span class="px-1.5 py-0.5 text-xs font-semibold rounded bg-amber-500/20 text-amber-300">-${item.discountPct}% lista</span>` : ''}
-              </div>
-              <div class="text-right">
-                <div class="flex items-center justify-end gap-2 tabular-nums">
-                  ${item.discountPct > 0 ? `<span class="text-xs line-through text-slate-400">${formatARS(item.lista)}</span>` : ''}
-                  <span class="text-xs font-bold text-white">${formatARS(item.final)}</span>
-                </div>
-                ${i > 0 ? `<div class="text-xs text-slate-400 tabular-nums">+${diffPct.toLocaleString('es-AR')}% vs mín.</div>` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
+        const suffixMatch = line.match(/^(.+?)\s*(?:x\s*(\d{1,2})|\((\d{1,2})\))$/i);
+        if (suffixMatch) {
+          const parsedQty = Number(suffixMatch[2] || suffixMatch[3]);
+          if (parsedQty > 0 && parsedQty <= 50) {
+            qty = parsedQty;
+            line = suffixMatch[1].trim();
+          }
+        }
+      }
+      return { qty, query: line };
+    }
+
+    async function fetchImportCandidates(tokens, headToken) {
+      const byId = new Map();
+      const addRows = (rows) => rows.forEach(row => {
+        const p = normalizeProduct(row);
+        if (!byId.has(p.id)) byId.set(p.id, p);
+      });
+
+      const jobs = [];
+
+      // Nombres que empiezan con el sustantivo principal (ej.: "leche ...").
+      if (headToken) {
+        const params = ['select=*', `name=ilike.${encodeURIComponent(headToken)}*`, 'order=name.asc', 'limit=40'];
+        jobs.push(
+          fetch(apiUrl(params), { headers: apiHeaders(false) })
+            .then(res => res.ok ? res.json() : [])
+            .then(addRows)
+            .catch(() => {})
+        );
       }
 
-      const addBtn = document.getElementById('modal-add-cart-btn');
-      addBtn.onclick = () => {
-        addToCart(idx, source);
-        closeProductModal();
+      // Todos los tokens juntos (búsqueda precisa).
+      jobs.push(
+        fetchProducts({ q: tokens.join(' '), limit: 40 })
+          .then(payload => addRows(payload.rows))
+          .catch(() => {})
+      );
+
+      // Primeros dos tokens (por si algún token no está en el nombre).
+      if (tokens.length > 1) {
+        jobs.push(
+          fetchProducts({ q: tokens.slice(0, 2).join(' '), limit: 40 })
+            .then(payload => addRows(payload.rows))
+            .catch(() => {})
+        );
+      }
+
+      await Promise.all(jobs);
+      return Array.from(byId.values());
+    }
+
+    async function findBestCandidatesForQuery(query) {
+      const cleanQuery = normalizeSearchText(query);
+      if (!cleanQuery) return { candidates: [], confidence: 'none' };
+
+      // 1. Código EAN numérico: búsqueda directa.
+      const digitsOnly = String(query).replace(/\D/g, '');
+      if (digitsOnly.length >= 8 && digitsOnly.length <= 14) {
+        try {
+          const payload = await fetchProducts({ q: digitsOnly, limit: 5 });
+          const eanMatches = payload.rows.filter(p => String(p.ean).includes(digitsOnly));
+          if (eanMatches.length > 0) return { candidates: eanMatches, confidence: 'high' };
+        } catch (e) { /* seguimos con la búsqueda por nombre */ }
+      }
+
+      // 2. Búsqueda tokenizada: primero exigimos el sustantivo principal para no sugerir otro producto.
+      const expandedQuery = cleanQuery.replace(/(\d+)([a-z]+)/g, '$1 $2').replace(/([a-z]+)(\d+)/g, '$1 $2');
+      const stopWords = new Set(['de', 'del', 'la', 'el', 'en', 'con', 'sin', 'para', 'por', 'x', 'un', 'u', 'gr', 'grs', 'g', 'cc', 'ml', 'lt', 'lts', 'l']);
+      const tokens = expandedQuery
+        .split(' ')
+        .filter(t => (t.length >= 2 && !stopWords.has(t)) || /^\d+$/.test(t));
+
+      if (tokens.length === 0) return { candidates: [], confidence: 'none' };
+
+      const alphaTokens = tokens.filter(t => !/^\d+$/.test(t));
+      const numericTokens = tokens.filter(t => /^\d+$/.test(t));
+      const headToken = alphaTokens[0] || null;
+
+      let rows = [];
+      try {
+        rows = await fetchImportCandidates(tokens, headToken);
+      } catch (e) {
+        return { candidates: [], confidence: 'none' };
+      }
+      if (rows.length === 0) return { candidates: [], confidence: 'none' };
+
+      const scored = [];
+      for (const p of rows) {
+        const hayRaw = normalizeSearchText(`${p.name} ${p.brand} ${p.contenido}`);
+        const hay = hayRaw.replace(/(\d+)([a-z]+)/g, '$1 $2').replace(/([a-z]+)(\d+)/g, '$1 $2');
+        if (headToken && !hay.includes(headToken)) continue;
+
+        let score = 0;
+        let matchedAlpha = 0;
+        let matchedNumeric = 0;
+        for (const tok of tokens) {
+          if (!hay.includes(tok)) continue;
+          if (/^\d+$/.test(tok)) {
+            matchedNumeric++;
+            score += 5;
+          } else {
+            matchedAlpha++;
+            score += tok === headToken ? 12 : (tok.length >= 4 ? 7 : 5);
+          }
+        }
+        if (matchedAlpha === 0 && matchedNumeric === 0) continue;
+
+        const allAlpha = matchedAlpha === alphaTokens.length;
+        const allNumeric = matchedNumeric === numericTokens.length;
+        if (allAlpha) score += 12;
+        if (allAlpha && allNumeric) score += 10;
+        if (p.storeDetails.length > 0) score += 2;
+        score -= Math.max(0, (hay.length - expandedQuery.length) * 0.02);
+        scored.push({ product: p, score, allAlpha, allNumeric });
+      }
+
+      if (scored.length === 0) return { candidates: [], confidence: 'none' };
+      scored.sort((a, b) => b.score - a.score || a.product.name.length - b.product.name.length);
+
+      const best = scored[0];
+      const confidence = best.allAlpha && best.allNumeric ? 'high' : 'review';
+      return { candidates: scored.slice(0, 6).map(x => x.product), confidence };
+    }
+
+    async function previewImportList() {
+      if (importSearching) return;
+      const rawText = document.getElementById('import-textarea').value;
+      const lines = splitRawInputIntoLines(rawText);
+
+      if (lines.length === 0) {
+        showToast('Pegá al menos una línea para importar');
+        return;
+      }
+
+      pendingImportMatches = lines.map((rawLine, idx) => {
+        const { qty, query } = parseLineQtyAndQuery(rawLine);
+        return {
+          idx,
+          rawLine,
+          qty,
+          query,
+          candidates: [],
+          confidence: 'loading',
+          selectedProductId: null,
+          loading: true
+        };
+      });
+
+      renderImportPreview();
+      setImportSearching(true, 0, pendingImportMatches.length);
+
+      let done = 0;
+      const queue = pendingImportMatches.slice();
+      const worker = async () => {
+        while (queue.length > 0) {
+          const item = queue.shift();
+          try {
+            const { candidates, confidence } = await findBestCandidatesForQuery(item.query);
+            item.candidates = candidates;
+            item.confidence = candidates.length === 0 ? 'none' : confidence;
+            item.selectedProductId = item.confidence === 'high' ? candidates[0].id : null;
+          } catch (e) {
+            item.candidates = [];
+            item.confidence = 'none';
+          }
+          item.loading = false;
+          done++;
+          setImportSearching(true, done, pendingImportMatches.length);
+          renderImportPreview();
+        }
       };
 
-      openModal('product-modal');
+      const workers = Math.min(4, pendingImportMatches.length);
+      await Promise.all(Array.from({ length: workers }, worker));
+      setImportSearching(false);
+      renderImportPreview();
     }
 
-    function closeProductModal() {
-      closeModalById('product-modal');
+    function selectImportCandidate(rowIdx, productId) {
+      const item = pendingImportMatches[rowIdx];
+      if (!item) return;
+      item.selectedProductId = productId ? Number(productId) : null;
+      updateImportRowBadge(rowIdx);
+      updateImportConfirmButton();
     }
 
+    function updateImportRowBadge(rowIdx) {
+      const m = pendingImportMatches[rowIdx];
+      const badge = document.getElementById(`import-badge-${rowIdx}`);
+      if (!m || !badge) return;
+      if (m.selectedProductId === null) {
+        if (m.confidence === 'high') {
+          badge.textContent = 'Omitido';
+          badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-slate-800 text-slate-300 border-slate-700';
+        } else {
+          badge.textContent = 'Revisar';
+          badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-amber-500/10 text-amber-300 border-amber-500/30';
+        }
+      } else if (m.confidence === 'high') {
+        badge.textContent = 'Auto';
+        badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      } else {
+        badge.textContent = 'Elegido';
+        badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-sky-500/10 text-sky-300 border-sky-500/30';
+      }
+    }
+
+    function updateImportConfirmButton() {
+      const validCount = pendingImportMatches.filter(m => m.selectedProductId !== null).length;
+      const btn = document.getElementById('confirm-import-btn');
+      btn.disabled = validCount === 0;
+      btn.querySelector('span').textContent = validCount === 0
+        ? 'Elegí productos para agregar'
+        : `Agregar ${validCount} ${validCount === 1 ? 'producto' : 'productos'} al Changuito`;
+    }
+
+    function renderImportPreview() {
+      const section = document.getElementById('import-preview-section');
+      const listEl = document.getElementById('import-results-list');
+      const summaryEl = document.getElementById('import-summary-label');
+
+      const loadingCount = pendingImportMatches.filter(m => m.loading).length;
+      const matchedCount = pendingImportMatches.filter(m => !m.loading && m.candidates.length > 0).length;
+      const reviewCount = pendingImportMatches.filter(m => !m.loading && m.candidates.length > 0 && m.confidence !== 'high').length;
+      const notFoundCount = pendingImportMatches.filter(m => !m.loading && m.candidates.length === 0).length;
+
+      summaryEl.textContent = loadingCount > 0
+        ? `Buscando coincidencias… (${pendingImportMatches.length - loadingCount}/${pendingImportMatches.length})`
+        : `${matchedCount} de ${pendingImportMatches.length} líneas con coincidencias` +
+          (reviewCount > 0 ? ` · ${reviewCount} para revisar` : '') +
+          (notFoundCount > 0 ? ` · ${notFoundCount} sin coincidencia` : '');
+
+      listEl.innerHTML = pendingImportMatches.map((m, idx) => {
+        if (m.loading) {
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-xs text-slate-400">
+              <span aria-hidden="true" class="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0"></span>
+              <span class="min-w-0 truncate">Buscando «${escapeHtml(m.query)}»…</span>
+            </div>
+          `;
+        }
+
+        if (m.candidates.length === 0) {
+          return `
+            <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="text-rose-300 font-medium">Sin coincidencia segura:</span>
+                <span class="text-slate-300 font-mono ml-1 break-all">${escapeHtml(m.rawLine)}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-rose-500/10 text-rose-300 border-rose-500/30">No encontrado</span>
+            </div>
+          `;
+        }
+
+        const badgeText = m.confidence === 'high' ? 'Auto' : 'Revisar';
+        const badgeClass = m.confidence === 'high'
+          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+          : 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+            <div class="flex items-start justify-between gap-2 text-xs text-slate-400">
+              <span class="min-w-0">Buscado: <strong class="text-slate-200">${escapeHtml(m.query)}</strong></span>
+              <span class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold">Cant: ${m.qty}</span>
+                <span id="import-badge-${idx}" class="px-2 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}">${badgeText}</span>
+              </span>
+            </div>
+            <label for="import-select-${idx}" class="sr-only">Elegí una coincidencia para ${escapeHtml(m.query)}</label>
+            <select id="import-select-${idx}" onchange="selectImportCandidate(${idx}, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-emerald-500">
+              <option value="" ${m.selectedProductId === null ? 'selected' : ''}>-- Omitir este ítem --</option>
+              ${m.candidates.map(c => `
+                <option value="${c.id}" ${c.id === m.selectedProductId ? 'selected' : ''}>
+                  ${escapeHtml(c.name)} (${escapeHtml(c.brand)}) — Mejor: ${formatARS(c.min_precio)}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      section.classList.remove('hidden');
+      updateImportConfirmButton();
+    }
+
+    function confirmImportToCart() {
+      let addedCount = 0;
+      pendingImportMatches.forEach(m => {
+        if (!m.selectedProductId) return;
+        const product = m.candidates.find(c => c.id === m.selectedProductId);
+        if (!product) return;
+
+        const existing = cart.find(item => item.product.id === product.id);
+        if (existing) {
+          existing.qty += m.qty;
+        } else {
+          cart.push({ product, qty: m.qty });
+        }
+        addedCount++;
+      });
+
+      updateCartBadge();
+      saveCartToLocal();
+      renderCart();
+      closeImportModal();
+      showToast(`Se importaron ${addedCount} ${addedCount === 1 ? 'producto' : 'productos'} al Changuito`);
+    }
+
+    // ==========================================
+    // TABS, CONEXIÓN Y CONFIGURACIÓN
+    // ==========================================
     function switchTab(tabName) {
-      const tabs = ['explorer', 'analytics', 'cart'];
+      const tabs = ['explorer', 'cart'];
       tabs.forEach(t => {
         const active = t === tabName;
         document.getElementById(`view-${t}`).classList.toggle('hidden', !active);
@@ -2148,46 +2143,21 @@
         btn.classList.toggle('shadow-sm', active);
         btn.classList.toggle('text-slate-400', !active);
       });
-      const kpi = document.getElementById('kpi-section');
-      if (kpi) kpi.classList.toggle('kpi-hide-mobile', tabName !== 'explorer');
+      const hero = document.getElementById('hero');
+      if (hero) hero.classList.toggle('hidden', tabName !== 'explorer');
+      if (tabName === 'cart') renderCart();
       refreshIcons();
     }
 
-    function scrollToProductsTop() {
-      const grid = document.getElementById('products-grid');
-      if (!grid) return;
-      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const y = grid.getBoundingClientRect().top + window.scrollY - 84;
-      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
-    }
-
-    function goToPage(pageNumber) {
-      const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
-      const target = Math.min(Math.max(1, Number(pageNumber) || 1), totalPages);
-      const input = document.getElementById('page-jump-input');
-      if (input) input.value = String(target);
-      if (target === currentPage + 1) return;
-      currentPage = target - 1;
-      renderProductsGrid();
-      scrollToProductsTop();
-    }
-
-    function changePage(delta) {
-      goToPage(currentPage + 1 + delta);
-    }
-
-    function goToLastPage() {
-      goToPage(Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE)));
-    }
-
-    function jumpToPageFromInput() {
-      const input = document.getElementById('page-jump-input');
-      const val = parseInt(input.value, 10);
-      if (isNaN(val)) {
-        renderProductsGrid();
-        return;
+    function setConnectionStatus(status, label) {
+      const badge = document.getElementById('connection-badge');
+      if (status === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${escapeHtml(label)}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${escapeHtml(label)}`;
       }
-      goToPage(val);
     }
 
     function toggleConfigModal() {
@@ -2204,48 +2174,52 @@
       isDemoMode = false;
       currentPage = 0;
       toggleConfigModal();
-      initSupabase();
+      reloadData();
     }
 
-    function setConnectionStatus(status, label) {
-      const badge = document.getElementById('connection-badge');
-      if (status === 'connected') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${escapeHtml(label)}`;
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${escapeHtml(label)}`;
-      }
+    function selectDetectedTable(tableName) {
+      TABLE_NAME = tableName;
+      document.getElementById('cfg-table').value = tableName;
+      currentPage = 0;
+      closeModalById('config-modal');
+      reloadData();
     }
 
-    function showError(title, msg) {
-      document.getElementById('error-title').textContent = title;
-      document.getElementById('error-message').textContent = msg;
-      document.getElementById('error-banner').classList.remove('hidden');
+    async function reloadData() {
+      try { localStorage.removeItem(CATEGORY_CACHE_KEY); } catch (e) { /* sin cache */ }
+      isDemoMode = false;
+      document.getElementById('error-banner').classList.add('hidden');
+      await Promise.allSettled([fetchMeta(), loadCategories()]);
+      refreshCartPrices();
+      if (hasActiveFilters(readFilters())) await loadResults({ resetPage: true });
+      else showInitialState();
+      showToast('Datos actualizados');
+    }
+
+    function retrySearch() {
+      document.getElementById('error-banner').classList.add('hidden');
+      if (hasActiveFilters(readFilters())) loadResults({ resetPage: true });
+      else showInitialState();
+      fetchMeta();
     }
 
     function loadDemoFallback() {
       isDemoMode = true;
       document.getElementById('error-banner').classList.add('hidden');
-      document.getElementById('sync-progress-bar').classList.add('hidden');
-      setConnectionStatus('connected', 'Modo Muestra');
+      setConnectionStatus('connected', 'Modo muestra');
       const demoRows = [
-        { id: 1, ean: '7790895000997', categoria_nombre: 'Bebidas', brand: 'Coca-Cola', name: 'Gaseosa Coca-Cola Sabor Original 2.25 L', contenido: '2.25 L', coto_final: 2850, carrefour_final: 2990, maxiconsumo_final: 2490, jumbo_final: 3150, dia_final: 2790 },
-        { id: 2, ean: '7790742000105', categoria_nombre: 'Lácteos', brand: 'La Serenísima', name: 'Leche Entera UAT Larga Vida 1 L', contenido: '1 L', coto_final: 1450, carrefour_final: 1520, jumbo_final: 1680, masonline_final: 1390 }
+        { id: 1, ean: '7790895000997', categoria_nombre: 'Bebidas', brand: 'Coca-Cola', name: 'Gaseosa Coca-Cola Sabor Original 2.25 L', contenido: '2.25 L', coto_final: 2850, carrefour_final: 2990, maxiconsumo_final: 2490, jumbo_final: 3150, dia_final: 2790, coto_lista: 3200, carrefour_lista: 3200, actualizado_at: '2026-12-15' },
+        { id: 2, ean: '7790742000105', categoria_nombre: 'Lácteos', brand: 'La Serenísima', name: 'Leche Entera UAT Larga Vida 1 L', contenido: '1 L', coto_final: 1450, carrefour_final: 1520, jumbo_final: 1680, masonline_final: 1390, actualizado_at: '2026-12-15' }
       ];
-      allProducts = demoRows.map(normalizeProduct);
-      totalCount = allProducts.length;
-      updateGlobalKPIs();
-      renderGlobalAnalytics();
-      applyLocalFiltersAndSort();
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+      demoProducts = demoRows.map(normalizeProduct);
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-category').value = '';
+      document.getElementById('filter-store').value = '';
+      document.getElementById('sort-select').value = 'relevancia';
+      updateFiltersUi();
+      document.getElementById('catalog-meta').textContent = `${demoProducts.length} productos de muestra`;
+      applyDemoFilters(readFilters());
+      showToast('Datos de muestra cargados');
     }
 
     async function copyRlsSql() {
@@ -2259,7 +2233,7 @@
       listEl.classList.remove('hidden');
       listEl.innerHTML = '<span class="text-slate-400">Consultando esquema REST de Supabase...</span>';
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+        const res = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/`, {
           headers: {
             apikey: SUPABASE_KEY,
             Authorization: `Bearer ${SUPABASE_KEY}`
@@ -2290,21 +2264,122 @@
       }
     }
 
-    function selectDetectedTable(tableName) {
-      TABLE_NAME = tableName;
-      document.getElementById('cfg-table').value = tableName;
-      currentPage = 0;
-      fetchAllCatalogFromServer();
+    // ==========================================
+    // EVENTOS E INICIALIZACIÓN
+    // ==========================================
+    function bindEvents() {
+      const searchInput = document.getElementById('search-input');
+      const catSelect = document.getElementById('filter-category');
+      const storeSelect = document.getElementById('filter-store');
+      const sortSelect = document.getElementById('sort-select');
+
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          updateSearchClear();
+          clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = setTimeout(() => {
+            loadResults({ resetPage: true });
+          }, 320);
+        });
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(searchDebounceTimer);
+            loadResults({ resetPage: true, scroll: true });
+          } else if (e.key === 'Escape' && searchInput.value) {
+            e.preventDefault();
+            clearSearch();
+          }
+        });
+      }
+
+      [catSelect, storeSelect, sortSelect].forEach(select => {
+        if (!select) return;
+        select.addEventListener('change', () => loadResults({ resetPage: true }));
+      });
+
+      const pageJump = document.getElementById('page-jump-input');
+      if (pageJump) {
+        pageJump.addEventListener('change', jumpToPageFromInput);
+        pageJump.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            jumpToPageFromInput();
+          }
+        });
+      }
+
+      // Delegación para botones generados dinámicamente (evita onclick con strings).
+      document.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('[data-copy-store]');
+        if (copyBtn) {
+          copyStoreSublist(copyBtn.dataset.copyStore);
+          return;
+        }
+        const tableBtn = e.target.closest('[data-detected-table]');
+        if (tableBtn) {
+          selectDetectedTable(tableBtn.dataset.detectedTable);
+        }
+      });
+
+      // Cerrar modales con clic en el fondo (Escape y foco atrapado se manejan abajo).
+      MODAL_IDS.forEach(id => {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.addEventListener('mousedown', (e) => {
+          if (e.target === modal) closeModalById(id);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        // Atajo de búsqueda: Ctrl/Cmd + K.
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          switchTab('explorer');
+          document.getElementById('search-input').focus();
+          return;
+        }
+
+        const openModalEl = getOpenModal();
+        if (!openModalEl) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModalById(openModalEl.id);
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = getFocusable(openModalEl);
+          if (focusables.length === 0) {
+            e.preventDefault();
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && (document.activeElement === first || !openModalEl.contains(document.activeElement))) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && (document.activeElement === last || !openModalEl.contains(document.activeElement))) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    async function initData() {
+      await Promise.allSettled([fetchMeta(), loadCategories()]);
+      refreshCartPrices();
     }
+
+    window.onload = function () {
+      refreshIcons();
+      populateStoreFilter();
+      renderHeroChips();
+      bindEvents();
+      loadCartFromLocal();
+      showInitialState();
+      initData();
+    };
   </script>
 </body>
 </html>

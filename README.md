@@ -6,20 +6,25 @@ Permite explorar productos, ver la brecha de precio entre comercios, armar un ch
 
 ## Funcionalidades
 
+- Pantalla inicial de búsqueda: no carga artículos al abrir; el buscador es el elemento principal.
 - Comparativa de precios por producto entre los 6 comercios.
-- Ranking de comercios por cantidad de "victorias" (producto más barato).
-- Auditoría de datos: alertas de productos con brechas extremas (>150%).
-- Buscador por nombre, marca o EAN, con filtros por categoría y comercio, orden por relevancia y paginación con salto de página.
+- Cada tarjeta muestra toda la información del producto: marca, EAN, contenido, categoría, brecha, precio mínimo y máximo, ahorro potencial, desglose completo por comercio (precio de lista, descuento y diferencia vs. mínimo), fecha de actualización y botón para agregar al Changuito.
+- Buscador por nombre, marca o EAN (múltiples palabras), con filtros por categoría y comercio, orden por relevancia, precio, brecha o fecha, y paginación con salto de página.
 - Changuito persistente en `localStorage`.
 - Compra dividida: asigna cada producto al comercio más barato y calcula el ahorro contra el mejor comercio con cobertura completa.
-- Importador de listas de compra pegadas como texto (admite `2x Leche`, EANs y listas en bloque); marca las coincidencias dudosas para revisar y no autoselecciona resultados débiles.
+- Importador de listas de compra pegadas como texto (admite `2x Leche`, EANs y listas en bloque); busca coincidencias contra Supabase, marca las dudosas para revisar y no autoselecciona resultados débiles.
 - Listas por comercio copiables para compartir por WhatsApp.
-- Diseño responsive: filtros colapsables y KPIs compactos en mobile, objetivos táctiles de 44px, foco visible, modales con foco atrapado y soporte de movimiento reducido.
-- Datos en vivo desde Supabase, con barra de progreso, error visible y botón de reintento.
+- Diseño responsive: filtros colapsables en mobile, objetivos táctiles de 44px, foco visible, modales con foco atrapado y soporte de movimiento reducido.
+- Datos en vivo desde Supabase, con estado de conexión, error visible y botón de reintento.
 
 ## Datos
 
-La app consulta la tabla `public.precios_productos` de Supabase vía REST y descarga el catálogo completo en lotes de 1.000 filas.
+La app consulta la tabla `public.precios_productos` de Supabase vía REST **solo cuando hace falta**:
+
+- Al abrir, únicamente pide el total de filas, la última fecha de actualización y la lista de categorías (consulta liviana, cacheada 24 h en `localStorage`).
+- Cada búsqueda/filtro se resuelve en el servidor con `ilike` y filtros de PostgREST, devolviendo como máximo 12 productos por página (`Prefer: count=exact` para el total).
+- Los órdenes que dependen de valores calculados en el cliente (precio mínimo, brecha) o las búsquedas con texto traen hasta 400 coincidencias y ordenan en el navegador; si hay más, se avisa en pantalla y se invita a afinar la búsqueda.
+- El Changuito refresca sus precios por ID y el importador consulta solo los productos candidatos de cada línea.
 
 La URL y la `publishable key` están embebidas en `index.html` porque un sitio estático necesita acceso desde el cliente.
 
@@ -119,13 +124,14 @@ Y abrir <http://localhost:8000>.
 ## Notas técnicas
 
 - Tailwind CSS, Supabase JS y Lucide se cargan desde CDN con **versiones fijas** para evitar rupturas por actualizaciones automáticas.
-- El catálogo se descarga completo (27k filas) para poder calcular ranking, brechas y comparaciones en el cliente.
+- La búsqueda se hace contra Supabase con `ilike` (insensible a mayúsculas, sensible a acentos); el importador y el orden por relevancia normalizan acentos en el cliente.
 - Los datos se escapan antes de insertarse en el DOM.
-- `localStorage` guarda el changuito y se refresca contra el catálogo al cargar.
+- `localStorage` guarda el changuito (se refresca por ID al cargar) y la lista de categorías.
+- Los productos con brecha mayor a 999% se muestran como `>999%` para no romper el diseño.
 
 ## Próximos pasos
 
-- Paginar y filtrar en el servidor para no descargar todo el catálogo en cada visita.
+- Evaluar un índice/columna normalizada (sin acentos) en Supabase para que la búsqueda acepte palabras sin tilde.
+- Evaluar una vista o RPC con `min_precio`, `max_precio` y brecha para ordenar por precio en el servidor sin límite de 400 resultados.
 - Compilar Tailwind en un CSS propio en lugar de usar el Play CDN.
-- Mejorar la relevancia del buscador (hoy "leche" también trae "dulce de leche").
 - Sumar tests para el parser del importador de listas.
