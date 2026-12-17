@@ -22,7 +22,7 @@ Permite explorar productos, ver la brecha de precio entre comercios, armar un ch
 La app consulta la tabla `public.precios_productos` de Supabase vía REST **solo cuando hace falta**:
 
 - Al abrir, únicamente pide el total de filas, la última fecha de actualización y la lista de categorías (consulta liviana, cacheada 24 h en `localStorage`).
-- Cada búsqueda/filtro se resuelve en el servidor con `ilike` y filtros de PostgREST, devolviendo como máximo 12 productos por página (`Prefer: count=exact` para el total).
+- Cada búsqueda/filtro se resuelve en el servidor con filtros de PostgREST, devolviendo como máximo 12 productos por página (`Prefer: count=exact` para el total). La búsqueda de texto usa `imatch` con una regex por token que acepta vocales con y sin tilde (`azucar` encuentra `Azúcar` y viceversa) y mantiene la ñ como letra distinta de la n.
 - Los órdenes que dependen de valores calculados en el cliente (precio mínimo, brecha) o las búsquedas con texto traen hasta 400 coincidencias y ordenan en el navegador; si hay más, se avisa en pantalla y se invita a afinar la búsqueda.
 - El Changuito refresca sus precios por ID y el importador consulta solo los productos candidatos de cada línea.
 
@@ -124,14 +124,14 @@ Y abrir <http://localhost:8000>.
 ## Notas técnicas
 
 - Tailwind CSS, Supabase JS y Lucide se cargan desde CDN con **versiones fijas** para evitar rupturas por actualizaciones automáticas.
-- La búsqueda se hace contra Supabase con `ilike` (insensible a mayúsculas, sensible a acentos); el importador y el orden por relevancia normalizan acentos en el cliente.
+- La búsqueda de texto se hace contra Supabase con `imatch` (regex case-insensitive): cada token se expande a una regex que acepta vocales con y sin tilde, así que `azucar` y `azúcar` devuelven los mismos resultados. La ñ no se equipara a la n. El orden por relevancia normaliza acentos en el cliente.
 - Los datos se escapan antes de insertarse en el DOM.
 - `localStorage` guarda el changuito (se refresca por ID al cargar) y la lista de categorías.
 - Los productos con brecha mayor a 999% se muestran como `>999%` para no romper el diseño.
 
 ## Próximos pasos
 
-- Evaluar un índice/columna normalizada (sin acentos) en Supabase para que la búsqueda acepte palabras sin tilde.
+- Evaluar un índice/columna normalizada (sin acentos) en Supabase para que la búsqueda no dependa de regex y sea más rápida con el catálogo creciendo.
 - Evaluar una vista o RPC con `min_precio`, `max_precio` y brecha para ordenar por precio en el servidor sin límite de 400 resultados.
 - Compilar Tailwind en un CSS propio en lugar de usar el Play CDN.
 - Sumar tests para el parser del importador de listas.

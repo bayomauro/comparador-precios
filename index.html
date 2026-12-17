@@ -723,23 +723,54 @@
     function tokenizeQuery(raw) {
       return String(raw || '')
         .toLowerCase()
-        .replace(/[,()*"'`]/g, ' ')
-        .split(/\s+/)
+        .split(/[^\p{L}\p{N}]+/u)
         .map(t => t.trim())
         .filter(Boolean)
         .slice(0, 6);
     }
 
+    // Pasa a minúsculas y quita tildes conservando la ñ (letra distinta de n).
+    function foldAccents(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/ñ/g, '\u0001')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\u0001/g, 'ñ');
+    }
+
+    // Regex para PostgREST (imatch, ~*): cada vocal acepta con y sin tilde,
+    // con ambos casos explícitos para no depender del locale de la base.
+    function accentFlexibleRegex(token) {
+      const folded = foldAccents(token);
+      let out = '';
+      for (const ch of folded) {
+        if (ch === 'a') out += '[aAáÁ]';
+        else if (ch === 'e') out += '[eEéÉ]';
+        else if (ch === 'i') out += '[iIíÍ]';
+        else if (ch === 'o') out += '[oOóÓ]';
+        else if (ch === 'u') out += '[uUúÚüÜ]';
+        else if (ch === 'ñ') out += '[ñÑ]';
+        else if (/[a-z0-9]/.test(ch)) out += ch;
+      }
+      return out;
+    }
+
     function orClauseForToken(token) {
-      const t = encodeURIComponent(token);
-      return `or(name.ilike.*${t}*,brand.ilike.*${t}*,ean.ilike.*${t}*)`;
+      const pattern = accentFlexibleRegex(token);
+      if (!pattern) return '';
+      const encPattern = encodeURIComponent(`.*${pattern}.*`);
+      const ean = foldAccents(token).replace(/[^a-z0-9]/g, '');
+      const clauses = [`name.imatch.${encPattern}`, `brand.imatch.${encPattern}`];
+      if (ean) clauses.push(`ean.ilike.*${encodeURIComponent(ean)}*`);
+      return `or(${clauses.join(',')})`;
     }
 
     function buildSearchParams(q) {
-      const tokens = tokenizeQuery(q);
-      if (tokens.length === 0) return [];
-      if (tokens.length === 1) return [`or=(${orClauseForToken(tokens[0]).slice(3, -1)})`];
-      return [`and=(${tokens.map(t => orClauseForToken(t)).join(',')})`];
+      const clauses = tokenizeQuery(q).map(orClauseForToken).filter(Boolean);
+      if (clauses.length === 0) return [];
+      if (clauses.length === 1) return [`or=(${clauses[0].slice(3, -1)})`];
+      return [`and=(${clauses.join(',')})`];
     }
 
     function buildFilterParams(filters) {
@@ -1841,15 +1872,19 @@
 
       const jobs = [];
 
-      // Nombres que empiezan con el sustantivo principal (ej.: "leche ...").
+      // Nombres que empiezan con el sustantivo principal (ej.: "leche ...", "azúcar ...").
       if (headToken) {
-        const params = ['select=*', `name=ilike.${encodeURIComponent(headToken)}*`, 'order=name.asc', 'limit=40'];
-        jobs.push(
-          fetch(apiUrl(params), { headers: apiHeaders(false) })
-            .then(res => res.ok ? res.json() : [])
-            .then(addRows)
-            .catch(() => {})
-        );
+        const prefix = accentFlexibleRegex(headToken);
+        if (prefix) {
+          const encPrefix = encodeURIComponent(`^${prefix}`);
+          const params = ['select=*', `name=imatch.${encPrefix}`, 'order=name.asc', 'limit=40'];
+          jobs.push(
+            fetch(apiUrl(params), { headers: apiHeaders(false) })
+              .then(res => res.ok ? res.json() : [])
+              .then(addRows)
+              .catch(() => {})
+          );
+        }
       }
 
       // Todos los tokens juntos (búsqueda precisa).
