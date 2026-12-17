@@ -12,6 +12,7 @@ Permite explorar productos, ver la brecha de precio entre comercios, armar un ch
 - Buscador por nombre, marca o EAN (múltiples palabras), con filtros por categoría y comercio, orden por relevancia, precio, brecha o fecha, y paginación con salto de página.
 - Changuito persistente en `localStorage`.
 - Compra dividida: asigna cada producto al comercio más barato y calcula el ahorro contra el mejor comercio con cobertura completa.
+- Comparativa en un solo comercio: total por cadena y detalle de los productos del changuito que cada comercio no tiene.
 - Importador de listas de compra pegadas como texto (admite `2x Leche`, EANs y listas en bloque); busca coincidencias contra Supabase, marca las dudosas para revisar y no autoselecciona resultados débiles.
 - Listas por comercio copiables para compartir por WhatsApp.
 - Diseño responsive: filtros colapsables en mobile, objetivos táctiles de 44px, foco visible, modales con foco atrapado y soporte de movimiento reducido.

@@ -1643,17 +1643,20 @@
         </div>
       `).join('');
 
-      // Calcular costo total por cada comercio
+      // Calcular costo total por cada comercio y qué productos faltan en cada uno
       const storeTotals = {};
+      STORE_COLUMNS.forEach(({ label }) => {
+        storeTotals[label] = { total: 0, matchedItems: 0, missing: [] };
+      });
       cart.forEach(({ product, qty }) => {
-        Object.entries(product.comerciosObj).forEach(([store, price]) => {
-          const numPrice = Number(price);
+        STORE_COLUMNS.forEach(({ label: store }) => {
+          const numPrice = Number(product.comerciosObj[store]);
+          const entry = storeTotals[store];
           if (!isNaN(numPrice) && numPrice > 0) {
-            if (!storeTotals[store]) {
-              storeTotals[store] = { total: 0, matchedItems: 0 };
-            }
-            storeTotals[store].total += numPrice * qty;
-            storeTotals[store].matchedItems += 1;
+            entry.total += numPrice * qty;
+            entry.matchedItems += 1;
+          } else {
+            entry.missing.push({ product, qty });
           }
         });
       });
@@ -1752,18 +1755,37 @@
 
       compEl.innerHTML = rankedTotals.slice(0, 12).map((entry, idx) => {
         const isFull = entry.matchedItems === cart.length;
+        const hasAny = entry.matchedItems > 0;
+        const missingItems = entry.missing || [];
+        const totalLabel = hasAny ? formatARS(entry.total) : '—';
+        const missingHtml = missingItems.length > 0 ? `
+          <div class="mt-2 pt-2 border-t border-slate-800/80">
+            <div class="text-xs font-semibold ${hasAny ? 'text-amber-300' : 'text-rose-300'}">
+              ${missingItems.length === 1 ? 'Falta 1 producto:' : `Faltan ${missingItems.length} productos:`}
+            </div>
+            <ul class="mt-1 space-y-0.5">
+              ${missingItems.map(m => `
+                <li class="flex items-start gap-1.5 text-xs text-slate-300 leading-snug">
+                  <span aria-hidden="true" class="text-amber-400 shrink-0">•</span>
+                  <span class="min-w-0">${m.qty > 1 ? `<strong class="text-amber-300 font-mono tabular-nums">${m.qty}x</strong> ` : ''}${escapeHtml(m.product.name)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        ` : '';
         return `
           <div class="p-3 rounded-xl border ${idx === 0 ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-slate-950/60 border-slate-800'}">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-white">${idx + 1}. ${escapeHtml(entry.store)}</span>
-              <span class="text-sm font-bold tabular-nums ${idx === 0 ? 'text-emerald-400' : 'text-slate-200'}">${formatARS(entry.total)}</span>
+              <span class="text-sm font-bold tabular-nums ${idx === 0 ? 'text-emerald-400' : 'text-slate-200'}">${totalLabel}</span>
             </div>
             <div class="flex items-center justify-between mt-1 text-xs">
-              <span class="${isFull ? 'text-emerald-400' : 'text-amber-400'}">
+              <span class="${isFull ? 'text-emerald-400' : (hasAny ? 'text-amber-400' : 'text-rose-300')}">
                 ${entry.matchedItems}/${cart.length} productos disponibles
               </span>
               ${idx === 0 ? `<span class="text-emerald-400 font-medium">${isFull ? 'Mejor opción' : 'Mejor cobertura'}</span>` : ''}
             </div>
+            ${missingHtml}
           </div>
         `;
       }).join('');
